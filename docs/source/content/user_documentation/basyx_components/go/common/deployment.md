@@ -37,3 +37,20 @@ Database-backed BaSyx state belongs to PostgreSQL, not to the application contai
 Do not treat an existing database like an empty first-start database. Before changing BaSyx releases or applying a newer schema, stop database writers and take a tested backup. Run the matching Configuration Service and start the runtime services only after it exits successfully. Registered patches are upgrades, not reverse migrations; restore a compatible backup to roll back. See [Configuration Service operational considerations](../configuration_service/operations) for schema-state, compatibility, and migration-failure guidance.
 
 Use [Configuration Service usage](../configuration_service/usage) for the initializer's flags and registered-patch behavior. Keep the selected runtime release, Configuration Service, and source SQL assets aligned.
+
+### Upgrading to 1.1.6
+
+BaSyx Go 1.1.6 expects database schema `v1.2.4`. Its patch copies the `xs:time`, `xs:date`, and `xs:dateTime` values of Properties and Range bounds from legacy typed columns into the text columns and then drops nine legacy columns of `property_element` and `range_element` in the same transaction.
+
+This upgrade is not compatible with rolling updates. Services of an earlier release fail on Submodel Element reads and writes once the columns are dropped, and 1.1.6 services do not start before the schema is `v1.2.4`. Upgrade in this order:
+
+1. Stop all BaSyx services that share the database. In Kubernetes, scale every BaSyx deployment to zero.
+2. Take a restorable backup of the database.
+3. Run the 1.1.6 Configuration Service and wait until it exits successfully.
+4. Start the 1.1.6 services.
+
+The patch holds exclusive locks on `property_element` and `range_element` for the whole backfill and waits at most five seconds to acquire them. Rehearse the upgrade on a copy of the database to size the maintenance window. Review custom queries, views, indexes, and constraints that use the legacy columns; a view that depends on them stops the patch. The patch also stops if a value has conflicting stored representations and reports the first affected row ID. A failed patch rolls back its changes and leaves the schema state `dirty`; see [Dirty Schema State](../configuration_service/operations.md#dirty-schema-state). Rollback after a successful upgrade requires restoring the backup.
+
+After the upgrade, values stored by earlier versions are returned as follows. `xs:time` and `xs:date` values keep their previous text. `xs:dateTime` values are returned in UTC with a `+00:00` offset; deployments whose PostgreSQL session time zone was not UTC previously returned them with that offset. Offsets and sub-microsecond precision that earlier versions already discarded cannot be restored. Values written by 1.1.6 are returned as submitted; see [ValueOnly Types and Validation](representations.md#valueonly-types-and-validation). The [database developer notes](https://github.com/eclipse-basyx/basyx-go-components/blob/v1.1.6/docu/developer/database/README.md#v124-temporal-value-migration) contain queries that list all conflicting rows.
+
+Version 1.1.6 also changes how query conditions and ABAC rules evaluate dates, times, numbers, hex values, and string operators. Review access rules before upgrading; see [Policy Review for 1.1.6](security.md#policy-review-for-116).

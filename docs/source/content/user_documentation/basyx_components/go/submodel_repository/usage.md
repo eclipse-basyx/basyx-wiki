@@ -240,6 +240,8 @@ PATCH on normal, metadata, and value endpoints expects the corresponding represe
 
 For container-like elements, a normal `PATCH` that includes the child-bearing field replaces the stored child list: omitted children are removed, and an empty list removes all children. This applies to `value` for `SubmodelElementCollection` and `SubmodelElementList`, `statements` for `Entity`, and `annotations` for `AnnotatedRelationshipElement`. If the PATCH omits the applicable child-bearing field, existing children remain unchanged. A `$metadata` PATCH changes metadata without replacing child content.
 
+For a `Range`, a normal `PUT` replaces both bounds, so a `min` or `max` that the body omits is cleared. A normal `PATCH` that omits `min` or `max` and keeps the `valueType` keeps the stored bound. If another request changed the Range's `valueType` in the meantime and the omitted bound has a stored value, the PATCH returns `409 Conflict`.
+
 See [Response Representations](../common/representations) for the shared meaning of `level` and `extent`. For example:
 
 ```bash

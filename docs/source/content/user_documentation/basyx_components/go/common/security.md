@@ -14,9 +14,9 @@ To try BaSyx authentication and access control, choose an example setup:
 
 | Example | Identity provider and setup |
 | --- | --- |
-| [BaSyx Secured Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.5/examples/BaSyxSecuredExample) | Local Keycloak with separate BaSyx components, ABAC rules, and admin, read-only, and anonymous access scenarios. |
-| [BaSyx Ory Hydra Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.5/examples/BaSyxOryHydraExample) | Local Hydra and Kratos with the combined AAS Environment, JWT access tokens, and provider claim mappings. |
-| [BaSyx Entra ID Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.5/examples/BaSyxEntraIDExample) | An external Microsoft Entra ID tenant with app registrations, API audiences, and delegated or app-only permissions. |
+| [BaSyx Secured Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxSecuredExample) | Local Keycloak with separate BaSyx components, ABAC rules, and admin, read-only, and anonymous access scenarios. |
+| [BaSyx Ory Hydra Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxOryHydraExample) | Local Hydra and Kratos with the combined AAS Environment, JWT access tokens, and provider claim mappings. |
+| [BaSyx Entra ID Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxEntraIDExample) | An external Microsoft Entra ID tenant with app registrations, API audiences, and delegated or app-only permissions. |
 ```
 
 ## Security Model
@@ -326,6 +326,19 @@ Formulas can use server-provided `UTCNOW` and `LOCALNOW` globals. `CLIENTNOW`
 is taken from the validated token claim of that name when present. Time globals
 can participate in formulas, but they do not by themselves identify an
 eligible subject. The ACL also needs a claim attribute or `ANONYMOUS`.
+Formulas evaluate dates, times, numbers, and strings as described in
+[Cast and Comparison Semantics](query_language.md#cast-and-comparison-semantics).
+`$timeCast` of `LOCALNOW` or `CLIENTNOW` compares as an instant, so a clock
+time it is compared with needs the local offset, such as `08:00:00+01:00`
+instead of `08:00:00Z`.
+
+`$not` keeps an indeterminate condition indeterminate, so a rule that negates
+such a condition does not grant access. Indeterminate conditions include a
+failed `$dateTimeCast`, `$timeCast`, `$numCast`, `$boolCast`, or `$hexCast`,
+including implicit casts and casts of a missing value, a failed date part, a
+`$regex` over a missing value or pattern or with a pattern that PostgreSQL
+rejects, and a `$match` term whose claim or attribute comparison cannot be
+evaluated. This also applies to conditions on Submodel Elements.
 
 ### Claim Array Membership
 
@@ -349,7 +362,8 @@ equality: `["viewer", "admin"]` matches, while `["administrator"]` does not.
 An empty array returns false. A missing claim, a scalar or object value, or
 an array containing any non-string entry makes the condition indeterminate,
 so it does not grant access. This membership form requires `CLAIMPATH`.
-Ordinary `$contains` comparisons between strings use substring matching.
+Ordinary `$contains` comparisons between strings use literal substring
+matching.
 
 ### Authorization Outcomes and Resource Filtering
 
@@ -508,6 +522,43 @@ No additional `ROUTE` grant is required. `$sm("*")` covers only Submodels; `$aas
 Exports apply READ formulas and field/element filters in JSON, XML, and AASX. Attachments and thumbnails also require authorization and visible model references. Missing or inaccessible explicitly selected AASs or Submodels abort the export with `404`. Unreadable referenced Concept Descriptions are omitted. A caller without permission to use the endpoint receives `403`.
 
 Imports require CREATE for new objects and UPDATE for existing ones. New attachment or thumbnail content requires CREATE even when its AAS or Submodel already exists. Replacing stored content requires UPDATE. A denial returns `403`, and nothing from the upload is stored. `POST /upload-async` is authorized like `/upload`, and only the uploader can read its status and result. See [Re-import and Failure Behavior](../aas_environment/usage.md#re-import-and-failure-behavior).
+
+### Policy Review for 1.1.6
+
+BaSyx Go 1.1.6 changed how formulas evaluate dates, times, numbers, hex values,
+and string operators. Rules can therefore match a different set of requests or
+resources after the upgrade. Before upgrading from an earlier version, review
+policy files and the policy repository, including older versions that may be
+activated again, for rules that:
+
+- compare `$timeCast` of `LOCALNOW` or `CLIENTNOW` with a clock time in
+  another offset;
+- cast a date or other text that is not an `xs:dateTime` with `$dateTimeCast`;
+  the comparison is now indeterminate;
+- negate a condition that can be indeterminate, such as a cast; the rule now
+  denies when the condition is indeterminate;
+- check `$sme#valueType` against `xs:double` or `xs:string`, which earlier
+  versions reported instead of the declared type;
+- compare `$strCast` of a number with a string, such as `1000000`, which is now
+  `1.0E6`;
+- cast stored numbers or Booleans in spellings that XPath rejects, such as
+  `inf`, `t`, or `yes`, which no longer convert, or compare stored `NaN`
+  values, which no longer satisfy `$gt` or `$ge`;
+- order strings with `$gt`, `$ge`, `$lt`, or `$le`, which now compare by
+  Unicode code point;
+- compare hex values, which now compare as numbers and also match stored values
+  that differ only in letter case or surrounding whitespace;
+- apply `$year`, `$month`, `$dayOfMonth`, or `$dayOfWeek` to a field; such
+  conditions previously never matched and can now grant access;
+- use `$contains`, `$starts-with`, or `$ends-with` with a value that contains
+  `%` or `_`, which now match only themselves;
+- match temporal Property values as strings in the PostgreSQL text format of
+  earlier versions, such as `2024-01-01 08:00:00+00`.
+
+Also review access granted in earlier versions by rules whose formula contains
+a `$not` inside an `$or` over fields of related resources, such as
+`$sme#idShort`. Such formulas previously could allow resources that they
+reject.
 
 ## Common Authorization Responses
 
