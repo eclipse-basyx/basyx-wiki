@@ -50,7 +50,11 @@ For every registered patch, the service compares the recorded schema version wit
 
 The database schema version is stored in `basyxsystem.schema_version`. The schema state is stored in `basyxsystem.state`.
 
-Regular BaSyx services validate both values during startup. If the schema version does not match the database schema version expected by that release, or if the state is `dirty`, the service fails fast instead of serving requests. The BaSyx application or image version and the database schema version are separate values. For example, BaSyx Go **1.1.5** expects database schema **`v1.2.3`**.
+Regular BaSyx services validate both values during startup. If the schema version does not match the database schema version expected by that release, or if the state is `dirty`, the service fails fast instead of serving requests. The BaSyx application or image version and the database schema version are separate values. For example, BaSyx Go **1.1.6** expects database schema **`v1.2.4`**.
+
+```{warning}
+The upgrade to schema `v1.2.4` is not compatible with rolling updates. Stop all BaSyx services that share the database and take a restorable backup before running the Configuration Service. See [Upgrading to 1.1.6](../common/deployment.md#upgrading-to-116).
+```
 
 ```{warning}
 Use the same BaSyx version or build for `basyxconfigurationservice` and the DB-backed runtime services. A newer runtime service may require schema changes that an older Configuration Service image cannot apply.

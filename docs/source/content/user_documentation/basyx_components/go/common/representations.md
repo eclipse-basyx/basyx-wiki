@@ -88,6 +88,8 @@ Property values and Range bounds use the JSON types defined by their stored `val
 
 Normal model JSON uses lexical strings: an `xs:integer` Property with `"value": "42"` reads as `42` through `$value`. Preserve numeric precision when parsing large numbers.
 
+`xs:time`, `xs:date`, and `xs:dateTime` values of Properties and Range bounds are returned as submitted in both representations, including their timezone offset, an omitted timezone, and fractional seconds. For values stored before BaSyx Go 1.1.6, see [Upgrading to 1.1.6](deployment.md#upgrading-to-116).
+
 Elements and optional fields without a value are omitted instead of being returned as `null` or empty values. This applies to members of Submodels, collections, Entity statements, and annotations, to the Submodel Element listing, to Operation result arguments, and to fields such as an unset Range bound or a Blob's `contentType`. `SubmodelElementList` members are always kept so that indices match the normal representation. An empty `SubmodelElementCollection` is returned as `{}` and an empty `SubmodelElementList` as `[]`, at every level, including nested containers and Operation results. Operations and Capabilities have no ValueOnly form: they are omitted, and a list that contains them is omitted as a whole.
 
 A `$value` PATCH validates the complete payload against the **stored element types** before writing. Numeric and boolean types also accept valid lexical strings such as `"42"` or `"true"`. Other types require strings. Invalid values, incompatible JSON types, and unsupported fields in an element's ValueOnly object return `400 Bad Request`. Nonexistent elements return `404 Not Found`. Use creation routes to add them.

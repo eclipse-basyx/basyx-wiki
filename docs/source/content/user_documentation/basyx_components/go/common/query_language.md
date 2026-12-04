@@ -111,6 +111,8 @@ Use dots for nested object members. For supported list paths, `[]` addresses any
 
 Field names and roots are case-sensitive. For descriptor endpoint URLs, the query token is `protocolinformation.href` with a lowercase `i`, even though the regular AAS JSON property is `protocolInformation`. The accepted paths are an explicit subset of the model, so a field that exists in an AAS JSON document is not automatically queryable.
 
+`$sme#valueType` is the declared `valueType` of a Property, for example `xs:int`, also when the Property has no value. `$aasdesc#createdAt` and `$smdesc#createdAt` read as canonical `xs:dateTime` text in UTC with `Z`, such as `2024-01-01T08:00:00Z`, when compared with a string or used with a string operator.
+
 ### Values and Types
 
 Values are typed expressions rather than bare JSON scalars:
@@ -120,12 +122,12 @@ Values are typed expressions rather than bare JSON scalars:
 | `{ "$strVal": "Motor" }` | String |
 | `{ "$numVal": 48 }` | Number |
 | `{ "$boolean": true }` | Boolean; it can also be a complete condition |
-| `{ "$dateTimeVal": "2026-01-15T10:30:00Z" }` | RFC 3339 date-time |
-| `{ "$timeVal": "10:30:00Z" }` | RFC 3339 full-time |
+| `{ "$dateTimeVal": "2026-01-15T10:30:00Z" }` | Date-time |
+| `{ "$timeVal": "10:30:00Z" }` | Time |
 | `{ "$hexVal": "16#FF" }` | Uppercase hexadecimal literal |
 
 ```{note}
-The AAS metamodel uses the XML Schema types `xs:dateTime` and `xs:time`, which also allow values without a time zone; see the [AAS data types](https://industrialdigitaltwin.io/aas-specifications/IDTA-01001/v3.2/spec-metamodel/datatypes.html). BaSyx Go query literals `$dateTimeVal` and `$timeVal` use RFC 3339 formats instead: seconds and an explicit time zone (`Z` or an offset such as `+01:00`) are required, and fractional seconds are supported. Date-time literals also require the `T` separator. For example, `2026-01-15T10:30:00` and `10:30:00` are rejected because they omit the time zone.
+The AAS metamodel uses the XML Schema types `xs:dateTime` and `xs:time`, which also allow values without a time zone; see the [AAS data types](https://industrialdigitaltwin.io/aas-specifications/IDTA-01001/v3.2/spec-metamodel/datatypes.html). `$dateTimeVal` and `$timeVal` accept every literal form of the query language grammar. Seconds, fractional seconds, and the time zone (`Z` or an offset such as `+01:00`) are optional, and date-time literals may omit the `T` separator. For example, `2026-01-15T10:30` and `08:00` are valid. Literals with invalid components, such as `25:00` or an offset beyond 14 hours, are rejected with `400 Bad Request`.
 ```
 
 The language also provides explicit cast and date-part expressions:
@@ -148,9 +150,21 @@ For example:
 }
 ```
 
-Implicit casting of field operands is part of the [standard AAS Query Language](https://industrialdigitaltwin.io/aas-specifications/IDTA-01002/v3.2/query-language.html). BaSyx Go enables it by default with `general.enableImplicitCasts: true`, converting a field operand to the type of the other operand where the conversion is supported. In the example above, `$numCast` can therefore be omitted: comparing the field directly with `$numVal` automatically applies the numeric cast. Explicit casts make the intended interpretation clear and remain useful when `general.enableImplicitCasts` is `false`.
+Implicit casting of field operands is part of the [standard AAS Query Language](https://industrialdigitaltwin.io/aas-specifications/IDTA-01002/v3.2/query-language.html). BaSyx Go enables it by default with `general.enableImplicitCasts: true`, converting a field operand to the type of the other operand where the conversion is supported. In the example above, `$numCast` can therefore be omitted: comparing the field directly with `$numVal` automatically applies the numeric cast. Explicit casts make the intended interpretation clear and remain useful when `general.enableImplicitCasts` is `false`. A field compared with a date-time, time, number, Boolean, or hex operand is cast to that type even when `general.enableImplicitCasts` is `false`.
 
 The public query language has no null or list literal and no dedicated membership operator.
+
+### Cast and Comparison Semantics
+
+Casts and comparisons follow XSD and XPath semantics and do not depend on the PostgreSQL session time zone.
+
+`$dateTimeCast` and `$timeCast` accept only `xs:dateTime` and `xs:time` text. A date such as `2026-01-15`, a timestamp without `T` or seconds, and other text yield no value, so the comparison does not match. Values without a time zone use UTC. Times compare as instants, so `10:00:00+02:00` equals `08:00:00Z`, and `24:00:00` equals `00:00:00`. Casting a date-time to a time keeps its clock time and time zone. Fractional seconds beyond microseconds are truncated. `$year`, `$month`, `$dayOfMonth`, and `$dayOfWeek` use the value's own time zone, for fields and literals alike: `$year` of `2024-01-01T00:30:00+02:00` is 2024.
+
+`$numCast` and `$boolCast`, including implicit casts, accept only the XPath lexical forms after trimming whitespace. Numbers use decimal or scientific notation, `INF`, `+INF`, `-INF`, or `NaN`. Booleans use `true`, `false`, `1`, or `0`. Other spellings, such as `inf`, `0x10`, `t`, or `yes`, yield no value. `NaN` is neither equal to, less than, nor greater than any number. `$numCast` of a Boolean yields `1` or `0`, and `$boolCast` of a number yields `false` for zero and `NaN` and `true` otherwise. `$numCast` and `$hexCast` of a date-time or time yield no value.
+
+`$strCast` of a number yields the XPath string of an `xs:double`. Magnitudes from 0.000001 up to, but excluding, 1000000 use decimal notation, such as `100` or `0.5`. Other values use scientific notation, such as `1.0E6`. `$strCast` of a date-time or time yields its XPath canonical text and keeps its time zone, for example `2024-01-01T00:30:00.5+02:00`.
+
+Hex values compare as non-negative integers, so `16#0A` equals `16#A`. `$hexCast` of a field trims surrounding whitespace, upper-cases the value, and yields no value unless the result has the form `16#<hex digits>`.
 
 ## Conditions and Operators
 
@@ -162,13 +176,13 @@ Every expression object contains exactly one operator.
 | --- | --- | --- |
 | `$eq`, `$ne` | Equal, not equal | Exactly two compatible values; booleans are supported |
 | `$gt`, `$ge`, `$lt`, `$le` | Greater than, greater than or equal, less than, less than or equal | Exactly two compatible ordered values |
-| `$contains` | Substring matching | Exactly two string expressions |
+| `$contains` | Literal substring matching | Exactly two string expressions |
 | `$starts-with`, `$ends-with` | Starts or ends with | Exactly two string expressions |
 | `$regex` | Matches a regular expression | Exactly two string expressions |
 
 ABAC policies additionally support claim-array membership through `$contains`; see [Claim Array Membership](security.md#claim-array-membership).
 
-String matching is case-sensitive. Field-to-field comparisons and field-to-field string operations are not supported. Use a field and an appropriately typed literal or cast in normal API queries.
+String matching is case-sensitive. `$contains`, `$starts-with`, and `$ends-with` compare literally, so `%` and `_` match only themselves. `$gt`, `$ge`, `$lt`, and `$le` order strings by Unicode code point, not by the database collation. Field-to-field comparisons and field-to-field string operations are not supported. Use a field and an appropriately typed literal or cast in normal API queries.
 
 ### Logical Operators
 
@@ -179,6 +193,8 @@ String matching is case-sensitive. Field-to-field comparisons and field-to-field
 | `$not` | One condition | Negates the child condition |
 | `$match` | Array of at least one match expression | All child predicates must hold in one shared list or hierarchy scope |
 | `$boolean` | `true` or `false` | Constant condition |
+
+`$not` negates its complete operand, also inside an `$or` whose operands read fields of the same nested data, such as `$sme#idShort`. In a caller query, `$not` over a condition on a nested field, such as a Submodel Element value, holds when no visible entry satisfies the condition, so a candidate whose cast fails is included. ABAC rules evaluate such conditions differently; see [Attribute Evaluation](security.md#attribute-evaluation).
 
 `$match` is not simply another spelling of `$and`. It correlates predicates that address nested data. The separate Boolean `$match` inside a fragment filter has a different purpose, described below.
 
@@ -296,7 +312,7 @@ Select AAS Descriptors by an embedded Submodel Descriptor field:
 
 The first request is valid for `/query/submodels`. The second is valid for `/query/shell-descriptors`. A field root valid for one endpoint is not automatically valid for another.
 
-For additional query examples, see the [Query Language Examples](https://github.com/eclipse-basyx/basyx-go-components/blob/v1.1.5/docu/query_language/examples.md) in the BaSyx Go repository.
+For additional query examples, see the [Query Language Examples](https://github.com/eclipse-basyx/basyx-go-components/blob/v1.1.6/docu/query_language/examples.md) in the BaSyx Go repository.
 
 ## Results and Pagination
 
@@ -336,7 +352,9 @@ BaSyx Go accepts at most 64 JSON container nesting levels and 8192 JSON tokens i
 
 When runtime authorization supplies an ABAC query filter, BaSyx combines the caller's top-level condition with the authorization condition using `AND`. A caller can narrow the visible result set but cannot broaden it beyond the policy. On a fragment that both the policy and caller filter, both restrictions must hold, so caller filters cannot recover rows hidden by ABAC.
 
-ABAC formulas and filters use the same condition and field syntax, with additional policy-only attribute expressions. ABAC `FILTER` and `FILTERLIST` fragments are subject to the same [fragment target restrictions](#fragment-paths). See [Runtime Security](security) for authorization outcomes and resource filtering. The access policy, not the request, remains the upper bound on visible parent resources and fragments.
+ABAC formulas and filters use the same condition and field syntax, with additional policy-only attribute expressions. ABAC `FILTER` and `FILTERLIST` fragments are subject to the same [fragment target restrictions](#fragment-paths). See [Runtime Security](security) for authorization outcomes and resource filtering.
+
+When a query reads fields of a Submodel or Submodel Element through another resource, such as `$sm` and `$sme` fields in `/query/shells` or `$sme` fields in `/query/submodels`, the ABAC formula of that Submodel is applied once per Submodel. A condition therefore cannot test values that the formula hides from the caller. The access policy, not the request, remains the upper bound on visible parent resources and fragments.
 
 ## See Also
 

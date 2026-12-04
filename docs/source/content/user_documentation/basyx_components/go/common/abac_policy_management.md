@@ -44,7 +44,7 @@ The service also needs a readable OIDC trustlist. See
 defaults, environment-variable aliases, and file-mount guidance.
 
 ```{note}
-The [BaSyx History Audit Guarded Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.5/examples/BaSyxHistoryAuditGuardedExample) provides a runnable AAS Environment with the protected ABAC management API enabled, startup policy import, and policy-activation evidence in a local MinIO Object Lock backend.
+The [BaSyx History Audit Guarded Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxHistoryAuditGuardedExample) provides a runnable AAS Environment with the protected ABAC management API enabled, startup policy import, and policy-activation evidence in a local MinIO Object Lock backend.
 ```
 
 ### Policy Scope
@@ -332,6 +332,11 @@ leading or trailing whitespace, is a policy-content failure as well. If the
 active policy in the policy repository contains such a route, the service does
 not start. Correct the policy file and start the service once with
 `abac.policyFileImport` set to `always`.
+
+Validation does not detect rules that decide differently after an upgrade.
+Policies that load in earlier versions can grant or deny different requests in
+1.1.6 without a validation error; see
+[Policy Review for 1.1.6](security.md#policy-review-for-116).
 
 Activation repeats validation. Superseding the current active version, marking
 the staged version active, and recording the corresponding policy events use one
