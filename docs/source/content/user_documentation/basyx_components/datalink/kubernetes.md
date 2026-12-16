@@ -42,7 +42,7 @@ From the release, the chart sets:
 * `events.source: feed`, since the event feed of that service is enabled,
 * the admin API on the Service port `datalink.service.port`, 8081 by default.
 
-Everything in `datalink.config` is merged over this and has the same format as DataLink's [configuration file](./configuration.md). The chart's DataLink has no admin token or OIDC in this stage, so its admin API serves only the probes and its OpenAPI description.
+Everything in `datalink.config` is merged over this and has the same format as DataLink's [configuration file](./configuration.md). Settings are merged key by key, but a list such as `allowlist` replaces the list from an earlier values file. Repeat the whole allowlist when you add a stage in a values file of its own. The chart's DataLink has no admin token or OIDC in this stage, so its admin API serves only the probes and its OpenAPI description.
 
 Check the pod and its mappings:
 
