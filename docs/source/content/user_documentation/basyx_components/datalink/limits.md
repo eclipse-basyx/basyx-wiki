@@ -1,0 +1,46 @@
+# Limits
+
+DataLink 0.1 has these limits. Check them before you plan a deployment.
+
+## No Buffering
+
+DataLink does not store values. While an AAS server is down or refuses writes, DataLink keeps only the latest value per sink and drops older ones. When the server is back, it writes that latest value. Values between are lost. Use a time series database if you need the history.
+
+A failed write, such as a timeout or a server error, holds back its sink for a backoff from 1 s to 30 s and is retried. A value the server refused, such as with 400 or 403, is not retried at once. It is sent again when it changes, or when an evaluation 30 s or more after the refusal gives it again.
+
+Writes are not batched. Each sink is written with its own `PATCH .../$value` request, at most `aas.writes.maxPerSecond` per replica.
+
+## High Availability Only on Kubernetes
+
+Several replicas can share the AIMCs only through Kubernetes Leases. Outside Kubernetes, run one replica. When it stops, no mapping runs until it is back. Failover on Kubernetes takes about 30 s. See [scaling and failover](./scaling.md).
+
+## Read Only
+
+DataLink reads from assets and writes to the AAS. It does not write AAS values back to assets.
+
+## Protocols and Submodels
+
+* Device sources: HTTP, MQTT, Modbus TCP and OPC UA. No other protocols.
+* An HTTP response or an MQTT message may have at most 1 MiB.
+* MQTT devices over TLS or WebSocket are not supported.
+* HTTP forms with `htv_headers` are not supported.
+* Modbus RTU is not supported.
+* OPC UA: no namespace URIs (`nsu=`) in node IDs, no `uav_browsePath` without an `id`, no nested properties, and no certificate or issued token logins.
+* Only AID 1.2 and AIMC 2.0. AID 1.0 and 1.1 and AIMC 1.0 are not supported.
+* Sinks must be `Property` elements.
+
+## Transformations
+
+* Lua 5.1 only.
+* Transformations are stateless. A mapping can not remember values from earlier evaluations.
+* The memory a transformation allocates is not limited, only its time.
+
+## Other Limits
+
+* The configuration file is read only at startup.
+* Changes to registry descriptors take effect only at the next resync, since BaSyx Go's registries publish no events.
+* DataLink writes its status only to the admin API and the metrics, not to the AAS.
+
+## Next
+
+Plans for later releases are in the [design document](https://github.com/eclipse-basyx/basyx-datalink/blob/main/docs/design.md#open-questions) and the [issues](https://github.com/eclipse-basyx/basyx-datalink/issues) of the DataLink repository.

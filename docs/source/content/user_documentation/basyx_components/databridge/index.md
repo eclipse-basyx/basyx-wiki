@@ -1,4 +1,9 @@
 # DataBridge Component
+
+```{note}
+The DataBridge is archived. Its successor is [BaSyx DataLink](../datalink/index.md), which reads its mappings from the AID and AIMC submodels.
+```
+
 The DataBridge supports integrating various protocols with Asset Administration Shells. Data can be acquired from various endpoints, be transformed and pushed into SubmodelElements. By being provided as easy-to-use off-the-shelf component on [DockerHub](https://hub.docker.com/r/eclipsebasyx/databridge), it can easily be integrated in own use cases. For a comprehensive example, see the[ Asset Integration Scenario](../../developer/basyx_java_v1/knowledge_base/scenarios/device-integration.md).
 
 ## Features
