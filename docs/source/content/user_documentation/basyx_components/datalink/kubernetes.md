@@ -9,13 +9,12 @@ The `basyx` Helm chart in [eclipse-basyx/charts](https://github.com/eclipse-basy
 DataLink is in the chart from version 3.20.0 on. The [Helm deployment guide](../../helm/index.md) explains how to install the chart. Set `BASYX_CHART_VERSION` to 3.20.0 or later there.
 
 ```mermaid
-flowchart LR
-  studio[BaSyx Studio] -- admin API, user token --> dl[DataLink]
-  dl -- reads AIMC and AID, writes values --> env[AAS Environment]
-  dl -- polls --> feed[event feed of the AAS Environment]
-  dl -- allowlist --> dev[(devices)]
-  kc[Keycloak] -. tokens .-> studio
+flowchart TB
+  kc[Keycloak] -. user tokens .-> studio[BaSyx Studio]
   kc -. client credentials .-> dl
+  studio -- admin API --> dl[DataLink]
+  dl -- AIMC, AID, values, event feed --> env[AAS Environment]
+  dl -- through the allowlist --> dev[Devices]
 ```
 
 ## Stage 1: DataLink and the AAS Environment

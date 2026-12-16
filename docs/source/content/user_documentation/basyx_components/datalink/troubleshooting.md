@@ -15,8 +15,8 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8081/mappings
 Without an admin token or OIDC, the admin API serves only the probes, and the log is the only source.
 
 ```mermaid
-flowchart TD
-  start{Is the mapping listed?} -- no --> notfound[The mapping is missing]
+flowchart LR
+  start{Listed in /mappings?} -- no --> notfound[The mapping is missing]
   start -- yes --> state{state}
   state -- starting --> starting[No source has delivered a value yet]
   state -- invalid --> invalid[The mapping is invalid]
