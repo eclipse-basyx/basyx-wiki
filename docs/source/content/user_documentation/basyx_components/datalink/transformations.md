@@ -1,20 +1,73 @@
-# Lua Transformations
+# Transformations
 
-A mapping without a transformation writes each source's value to the sink with the same ID. The `SourceId` and `SinkId` values must then pair one to one.
+A mapping without a transformation writes each source's value to the target with the same ID. When a value needs to change on the way, such as a unit, an average of several sources or a status text from a code, the mapping gets a transformation.
 
-A mapping with a transformation has a `Transformation` Blob with the content type `text/plain`, which holds Lua. DataLink calls the function `aimc_main` with a table keyed by `SourceId` and expects a table keyed by `SinkId`:
+You build a transformation in BaSyx Studio with blocks. Studio turns the blocks into Lua and stores the Lua in the AIMC. DataLink runs that Lua. You write Lua yourself only for what the blocks do not cover.
+
+## Build a Transformation with Blocks
+
+Open the mapping in the *Mappings* view of the asset interfaces app. There are two ways to add a block:
+
+* *Add block* above the graph adds a block that you then wire.
+* A right click on the wire between a source and a target, then *Insert block*, puts the block on that wire. Studio keeps the wiring.
+
+```{figure} images/studio-block-picker.png
+:alt: The Add block menu of BaSyx Studio's mapping graph with the families Values and Math, listing blocks such as Fixed value, Map values, Combine, Scale, Calculate, Convert unit and Round
+
+The blocks Studio offers, grouped by family.
+```
+
+Select a block to open its settings on the right. The settings show which source or block feeds each input, and the values of the block itself, such as a factor and an offset:
+
+```{figure} images/studio-block-scale.png
+:alt: A Scale block between the PM-200 source Active power and its target, with the settings panel showing the input power_total, the factor 0.001 and the offset 0
+
+A Scale block that turns the active power from W into kW.
+```
+
+The blocks come in these families:
+
+| Family | Blocks |
+|---|---|
+| Values | fixed value, map values, change type |
+| Math | combine (sum, average, minimum, maximum, largest deviation from the average, all, any, count of true inputs), scale, calculate, convert unit, round, limit, absolute value |
+| Logic | compare, invert, if then else, fallback |
+| Text | template, part of text, split, trim, upper or lower case, contains, starts or ends with, replace, length |
+| JSON | read JSON, get a value by its path, build an object, write JSON |
+| Registers and bytes | Modbus registers as int16, uint16, int32, uint32 or float32, a bit of an integer, hex text as a number |
+| Code | Lua function: your own Lua for one step |
+
+The Lua function block holds the body of a function. Its inputs are `in1`, `in2` and so on, and what it returns is the block's value, such as `return math.max(in1, in2) - in3`. The rest of the mapping stays in blocks.
+
+A block computes only while its inputs have values. So a target whose blocks need a source without a value is not written, and the other targets still are.
+
+*Test* runs the transformation in your browser with values you type in. *Run with live data* asks DataLink to read the sources once and shows what each target would get, without writing. [Connect Your First Asset](./first_asset.md#6-compute-a-value) shows both.
+
+## The Lua Behind the Blocks
+
+The view *Transformation (Lua)* shows the code that Studio generated. The first lines hold the blocks themselves, so Studio can show them again when you open the mapping:
+
+```{figure} images/studio-block-lua.png
+:alt: The Transformation (Lua) view of a mapping, marked Written by blocks, with the generated Lua code starting with a comment that holds the blocks as JSON
+
+The Lua that Studio generates from the Scale block.
+```
+
+You can change the code there. Then the blocks no longer match it: *Back to blocks* drops your change, or you keep the Lua, which the graph shows as one node from then on.
+
+Lua you write yourself defines the function `aimc_main`. DataLink calls it with a table keyed by `SourceId` and expects a table keyed by `SinkId`:
 
 ```lua
 function aimc_main(sources)
-  local l1, l2, l3 = sources.voltageL1, sources.voltageL2, sources.voltageL3
+  local l1, l2, l3 = sources.voltage_l1, sources.voltage_l2, sources.voltage_l3
   if l1 == nil or l2 == nil or l3 == nil then
     return {}
   end
-  return { averageVoltage = (l1 + l2 + l3) / 3 }
+  return { voltage_average = (l1 + l2 + l3) / 3 }
 end
 ```
 
-The block editor of BaSyx Studio generates such code.
+In the AIMC, the transformation is the Blob `Transformation` with the content type `text/plain`.
 
 ## Evaluation
 
@@ -32,7 +85,7 @@ Evaluations of one mapping never overlap. Values that arrive during an evaluatio
 
 ## Lua Version and Sandbox
 
-DataLink runs Lua 5.1 with [gopher-lua](https://github.com/yuin/gopher-lua). Code that uses features of Lua 5.3 or later fails to compile, and the mapping is invalid. Studio warns about such code when you write Lua yourself.
+DataLink runs Lua 5.1 with [gopher-lua](https://github.com/yuin/gopher-lua). The Lua that blocks generate runs on 5.1. Code you write yourself with features of Lua 5.3 or later fails to compile, and the mapping is invalid. Studio warns about such code. Its *Test* runs Lua 5.4 in the browser, so a test can pass for code that DataLink refuses.
 
 Each evaluation runs in a new Lua state, so no global variable carries state from one evaluation to the next. Transformations are stateless, as AIMC requires.
 
@@ -57,7 +110,7 @@ A sink must be a `Property`. Other kinds, such as `Range` or `MultiLanguagePrope
 
 ## Trying a Mapping
 
-`POST /dry-run` of the admin API takes a mapping in the AAS JSON format, reads each source once, runs the transformation and returns what each sink would get. Nothing is written. BaSyx Studio uses it before you save a mapping. See [Admin API and Observability](./observability.md).
+*Run with live data* in Studio calls `POST /dry-run` of the admin API. It takes a mapping in the AAS JSON format, reads each source once, runs the transformation in DataLink and returns what each sink would get. Nothing is written. Unlike *Test*, it runs the same Lua 5.1 as the stored mapping. See [Admin API and Observability](./observability.md).
 
 ## Next
 

@@ -162,30 +162,29 @@ If the state is not `running`, the mapping's error says why. The most common cau
 
 ## 6. Compute a Value
 
-To publish the temperature in Fahrenheit as well, add a second Property `SpindleTemperatureF` of type `xs:double` as a target and put a block between the source and it, such as *Calculate*. Studio writes the blocks as Lua, which you see in the view *Transformation (Lua)*. You can also write the Lua there yourself:
+To publish the temperature in Fahrenheit as well, add a second Property `SpindleTemperatureF` of type `xs:double` as a target. Then put a block between the source and the new target:
 
-```lua
-function aimc_main(sources)
-  local c = sources.spindleTemperature
-  if c == nil then
-    return {}
-  end
-  return {
-    SpindleTemperature = c,
-    SpindleTemperatureF = c * 9 / 5 + 32,
-  }
-end
+1. *Add block*, then *Scale* from the family *Math*.
+2. Wire the source `spindleTemperature` to the block's input, and the block's output to `SpindleTemperatureF`.
+3. In the block's settings, set the factor to `1.8` and the offset to `32`.
+
+The source keeps its direct wire to `SpindleTemperature`, so both targets are written.
+
+```{figure} images/studio-block-scale.png
+:alt: A Scale block in the mapping graph of BaSyx Studio with its settings panel: the input, a factor and an offset
+
+The settings of a Scale block, here in the PM-200 demo with the factor 0.001 for W to kW.
 ```
 
-The keys of `sources` are the `SourceId` values, and the keys of the result are the `SinkId` values. They are case sensitive. Studio shows each ID in the details of the source or target. This example assumes the IDs `spindleTemperature`, `SpindleTemperature` and `SpindleTemperatureF`. *Test* runs the code in your browser with values you enter. *Run with live data* runs it in DataLink with the device's values:
+Studio turns the blocks into Lua, which DataLink runs. *Test* tries the blocks in your browser with values you type in. *Run with live data* runs them in DataLink with the device's values:
 
 ```{figure} images/studio-mapping-live.png
 :alt: A mapping of the PM-200 with three HTTP voltage sources, a Lua node and two targets, each source and target showing the value of a live run through DataLink
 
-A live run in the PM-200 demo: three voltages read over HTTP and the two values its Lua code would write.
+A live run in the PM-200 demo: three voltages read over HTTP and the two values its transformation would write.
 ```
 
-[Lua Transformations](./transformations.md) describes what the code may do.
+[Transformations](./transformations.md) lists all blocks and explains the Lua behind them, for cases the blocks do not cover.
 
 ## 7. Devices with a Password
 

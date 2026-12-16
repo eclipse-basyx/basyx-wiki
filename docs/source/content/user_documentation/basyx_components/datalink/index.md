@@ -36,14 +36,11 @@ DataLink's own configuration file says where the AAS servers are, which networks
 
 ## Where to Start
 
-| You want to | Read |
-|---|---|
-| see DataLink work in a few minutes | [Try the Demo](./getting_started.md) |
-| connect a device of your own with Docker Compose or the starter kit | [Connect Your First Asset](./first_asset.md) |
-| run DataLink on Kubernetes with the BaSyx Helm chart | [Run on Kubernetes](./kubernetes.md) |
-| solve a specific task, such as a secured OPC UA server, a Modbus device, registries or Kafka events | [Scenarios](./scenarios.md) |
-| find out why a mapping does not run | [Troubleshooting](./troubleshooting.md) |
-| know what DataLink does not do | [Limits](./limits.md) |
+If you are new to DataLink, start with [Try the Demo](./getting_started.md). It runs a simulated power meter with Docker Compose, and you see values arrive in the shell within a few minutes. [Connect Your First Asset](./first_asset.md) then walks you through a device of your own, from the AID in Studio to a transformation built from blocks.
+
+For a cluster, [Run on Kubernetes](./kubernetes.md) adds DataLink to the BaSyx Helm chart in three stages: the plain setup, then Keycloak and Studio, then access control and failover.
+
+Once DataLink runs, [Scenarios](./scenarios.md) covers the setups that come after the first device: a secured OPC UA server, a Modbus device, registries instead of one repository, or events over Kafka. When a mapping does not write what you expect, go to [Troubleshooting](./troubleshooting.md). [Limits](./limits.md) lists what DataLink does not do. Read it before you plan a production setup.
 
 ```{toctree}
 :hidden:
