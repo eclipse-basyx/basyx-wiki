@@ -1,6 +1,6 @@
 # Protocols
 
-DataLink reads device sources over HTTP, MQTT, Modbus TCP and OPC UA. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink only reads from assets. It does not write values back to them.
+DataLink reads device sources over HTTP, MQTT, Modbus TCP and OPC UA. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink can also write to properties of these bindings; [writing to assets](./writing.md) describes the forms it needs.
 
 | Binding | How DataLink reads |
 |---|---|

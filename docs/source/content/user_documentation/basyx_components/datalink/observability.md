@@ -44,7 +44,7 @@ All three go through the allowlist. At most 4 of them run at once, each has 15 s
 
 ## Logs
 
-DataLink logs JSON to standard error, one record per change of a mapping's state, with the mapping's ID and the error. Further errors while the state stays the same are not logged again. Failed writes are logged per retry. Written values are logged only at debug level.
+DataLink logs JSON to standard error, one record per change of a mapping's state, with the mapping's ID and the error. Further errors while the state stays the same are not logged again. Failed writes are logged per retry. Written values are logged only at debug level, except writes to devices, which are logged at info level with their value (see [writing to assets](./writing.md)).
 
 ## Metrics
 
@@ -57,6 +57,7 @@ With `metrics.listen` set, such as `:9090`, DataLink serves Prometheus metrics a
 | `datalink_lua_errors_total` | evaluations that failed in the transformation |
 | `datalink_reads_total{endpoint,result}` | values and errors of sources, by device origin or `aas` |
 | `datalink_writes_total{result}` | writes to the AAS: `ok`, `refused` or `failed` |
+| `datalink_device_writes_total{endpoint,result}` | writes to devices by origin: `written`, `sent`, `refused`, `failed`, `unknown` |
 | `datalink_connections{protocol}` | open MQTT, Modbus and OPC UA connections |
 | `datalink_event_lag_seconds` | from a change in BaSyx Go until DataLink takes the event |
 

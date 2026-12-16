@@ -14,9 +14,14 @@ Writes are not batched. Each sink is written with its own `PATCH .../$value` req
 
 Several replicas can share the AIMCs only through Kubernetes Leases. Outside Kubernetes, run one replica. When it stops, no mapping runs until it is back. Failover on Kubernetes takes about 30 s. See [scaling and failover](./scaling.md).
 
-## Read Only
+## Writing to Assets
 
-DataLink reads from assets and writes to the AAS. It does not write AAS values back to assets.
+DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AID interfaces that the operator allows (see [writing to assets](./writing.md)), with these limits:
+
+* AID actions can not be written; AID 1.2 does not define how.
+* DataLink does not write a status to the AAS. The person who changes a setpoint sees whether the device took it only in the admin API, the metrics or Studio's AIMC view.
+* A change of a source element while no replica runs the mapping is not written later.
+* Loops are detected within one AIMC and through DataLink's own writes on the same replica, but not across replicas or through the physics of the plant.
 
 ## Protocols and Submodels
 

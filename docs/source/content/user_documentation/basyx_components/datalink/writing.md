@@ -1,0 +1,96 @@
+# Writing to Assets
+
+From DataLink 0.2.0, a mapping can also write values to a device: from a submodel element, such as a setpoint that someone changes in BaSyx Studio, or from another device. Neither AID 1.2 nor AIMC 2.0 describes writes yet, so this is a BaSyx extension. Other Data Mapping Processors may refuse such an AIMC.
+
+Writes are off until you allow them in DataLink's configuration.
+
+## Mappings That Write
+
+A mapping writes to a device when its sinks point to AID property definitions instead of submodel elements. All sinks of a mapping are AID properties, or all are submodel elements. A mapping that writes to both is two mappings.
+
+A property that DataLink writes must be:
+
+* a property directly under `properties` of an interface, not a nested one and not an action,
+* of type `boolean`, `integer`, `number` or `string`, without `const`,
+* with a form that writes:
+
+| Binding | Form |
+|---|---|
+| HTTP | `htv_methodName` `PUT`, `POST` or `PATCH`; the body is JSON, or the value as text with `contentType` `text/plain` |
+| MQTT | `mqv_controlPacket` `publish`, with `mqv_qos` and `mqv_retain` |
+| Modbus TCP | `modv_function` `writeSingleCoil`, `writeMultipleCoils`, `writeSingleHoldingRegister` or `writeMultipleHoldingRegisters`, or `modv_entity` `Coil` or `HoldingRegister` without a function |
+| OPC UA | any; DataLink converts the value to the node's data type |
+
+DataLink checks `min_max` and `enum` of the property before it sends a value, and refuses a value outside them. The value is encoded as it would be decoded when read, with the same `modv_type` and byte and word order for Modbus.
+
+In BaSyx Studio, the element picker of the mapping editor offers such properties as targets. Studio shows the rules above as findings.
+
+## Allowing Writes
+
+Each AID interface that DataLink may write to needs an entry in `devices.writes.allow`:
+
+```yaml
+devices:
+  writes:
+    maxPerSecond: 10   # per device endpoint
+    allow:
+      - aid: urn:example:sm:pm-200:aid
+        interface: InterfaceMODBUS
+        origin: modbus+tcp://pm-200.plant.example.com:502
+        properties: [setpoint, enable]             # all of the interface if left out
+        from: [urn:example:sm:pm-200:setpoints]    # submodels that may drive them
+```
+
+* `aid` and `interface` name the AID submodel and the interface by its idShort.
+* `origin` is the device's address as `scheme://host[:port]`, with `http`, `https`, `mqtt` (or `tcp`), `modbus+tcp` (or `modbus`) or `opc.tcp`. A write goes only to that origin, so an edit of the AID's `base` can not send writes to another host on the allowlist.
+* `properties` lists the property definitions by idShort.
+* `from` lists the submodels whose elements may be sources of the mapping. For a device source, that is the submodel of its AID. Name submodels whose write access you control in the AAS server, such as with ABAC rules, since whoever can change a source element drives the device.
+
+A mapping without a matching entry is invalid, and its finding says what is missing. The allowlist and the [device credentials](./security.md) still apply. A form with its own `security` gets that scheme's credential binding, so a device with separate users for reading and writing needs no further configuration.
+
+Mappings with submodel elements as sources need `events.source` (see [reconfiguration](./reconfiguration.md)): DataLink reads those elements when BaSyx Go reports a change of their submodel, and does not poll them. A write follows a change within the event source's latency, with `feed` within `events.feed.interval`.
+
+## What DataLink Writes
+
+DataLink writes changes, not states:
+
+* When a mapping starts, DataLink takes the current values of its sources without writing them. A restart, a moved mapping or a new replica sends nothing to the device.
+* Afterwards, a mapping is evaluated only when a source value changed, and a result equal to the last value written to the sink is not sent again.
+* A value that DataLink itself wrote to the source element, from another mapping, is not written to the device. The mapping is `failing` with the result `loop`. DataLink also refuses a mapping whose sinks lead back to its sources through the mappings of the same AIMC.
+
+Keep setpoints in a submodel of their own, apart from the values DataLink writes. Otherwise DataLink's own writes cause reads that change nothing.
+
+## Delivery and Retries
+
+* Each sink is written on its own, one write at a time. A newer value replaces one that waits.
+* `devices.writes.maxPerSecond` limits each device endpoint: an HTTP origin, an MQTT broker, a Modbus host and unit, or an OPC UA endpoint.
+* A write that did not reach the device, such as a refused connection, is retried with a backoff from 1 s to 30 s until it is written or a newer value comes.
+* A write that may have reached the device without a clear answer, such as a timeout, is retried only if repeating it does no harm: HTTP `PUT`, Modbus, OPC UA and MQTT. HTTP `POST` and `PATCH` end with the result `unknown`.
+* A write that the device refused, such as with HTTP 400, a Modbus exception or an OPC UA `BadUserAccessDenied`, is not retried. It is sent again only for another value.
+
+Some devices need writes in order, such as a setpoint before the bit that starts the motion. Set `orderRelevant` to true on the mapping's `Sinks` list, or switch on *write in order* in Studio. DataLink then writes all sinks of an evaluation in the order of the list, also those that did not change, and drops the rest of the sequence if one write fails or is refused. Two sinks may then point to the same property, such as for setting a bit and clearing it again.
+
+OPC UA writes over a channel without security are allowed. DataLink logs a warning when such a mapping starts, and Studio shows one in the editor.
+
+## Status and Dry Runs
+
+`GET /mappings` of the admin API lists, for each sink of a writing mapping, the target, the last value, the last result with its time, the device's answer to a refused write and a value that waits:
+
+| Result | Meaning |
+|---|---|
+| `written` | the device confirmed the write |
+| `sent` | published with MQTT QoS 0, which has no confirmation |
+| `refused` | the device, or DataLink for a value outside `min_max` or `enum`, refused the value |
+| `failed` | the write failed and is retried |
+| `unknown` | an HTTP `POST` or `PATCH` may or may not have arrived; it is not retried |
+| `loop` | the source value came from DataLink's own write to the AAS |
+
+The asset interfaces app of BaSyx Studio shows this status in the AIMC view, with the role `datalink-viewer`.
+
+`POST /dry-run` takes the values of the mapping's submodel element sources in the request, reads its device sources once, and answers with the request each sink would send: method and URL, Modbus function and registers, OPC UA node and data type, or MQTT topic, QoS and retain, with the payload. It sends nothing. The admin API has no endpoint that writes to a device.
+
+Each write is logged at info level with the mapping, the sink, the target, the value (cut to 1 KiB), the result and the event or source that caused it, and counted in `datalink_device_writes_total{endpoint,result}` (see [observability](./observability.md)).
+
+## Next
+
+[Security](./security.md) covers who decides what DataLink writes. [Limits](./limits.md) lists what writing does not cover yet.
