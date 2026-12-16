@@ -89,3 +89,14 @@ html[data-theme="dark"] .mermaid {
     padding: 2px 4px !important;
     border-radius: 3px !important;
 }
+
+/* The theme inverts mermaid SVGs in dark mode, so edge labels keep their light colors. */
+[data-theme="dark"] .mermaid .edgeLabel .labelBkg > span {
+    color: #000000 !important;
+    background-color: transparent !important;
+    padding: 0 !important;
+}
+
+[data-theme="dark"] .mermaid .edgeLabel p {
+    color: #000000 !important;
+}

@@ -1,0 +1,89 @@
+# Troubleshooting
+
+Start with the state of the mapping. It names the problem in most cases. `GET /mappings` needs a token with the role `datalink-viewer`, or the static admin token. The address depends on your setup:
+
+```bash
+# PM-200 demo
+curl -H "Authorization: Bearer pm200-demo-admin-token" http://localhost:18081/mappings
+# starter kit
+curl -H "Authorization: Bearer $(cat datalink/admin-token)" http://localhost:8095/mappings
+# Kubernetes: forward the Service port first
+kubectl port-forward svc/<release>-datalink 8081:8081
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8081/mappings
+```
+
+Without an admin token or OIDC, the admin API serves only the probes, and the log is the only source.
+
+```mermaid
+flowchart LR
+  start{Listed in /mappings?} -- no --> notfound[The mapping is missing]
+  start -- yes --> state{state}
+  state -- starting --> starting[No source has delivered a value yet]
+  state -- invalid --> invalid[The mapping is invalid]
+  state -- degraded --> degraded[A source has no value]
+  state -- failing --> failing[An evaluation or a write fails]
+  state -- running --> running[Values do not change in the AAS]
+```
+
+DataLink logs each change of a mapping's state with its error as JSON. With Docker Compose, read it with `docker compose logs datalink`. With Kubernetes, use `kubectl logs -l app.kubernetes.io/component=datalink`.
+
+## The mapping is missing
+
+* The AIMC is not saved yet.
+* DataLink reads another server. Check `aas.submodelRepository`, or the registries and `aas.origins`.
+* With only `aas.aasRegistry` set, DataLink finds no AIMC in BaSyx Go's descriptors. Also set `aas.submodelRegistry`.
+* Without an event source, DataLink sees new AIMCs only at the next resync, every `events.resync`. Run `POST /reload` or set `events.source`.
+* With several replicas, `GET /mappings` lists only the mappings of the replica that answered. Ask each pod.
+* With access control on the AAS, DataLink's identity can not read the AIMC.
+
+## No source has delivered a value yet
+
+The state `starting` lasts until the first evaluation. An MQTT source waits for the next message on its topic, unless the broker has a retained one. A polled source delivers its first value within one polling interval.
+
+## The mapping is invalid
+
+The answer of `GET /mappings` has the findings. Common ones:
+
+| Finding is about | Fix |
+|---|---|
+| a reference that does not resolve | the source or target was deleted or renamed. Pick it again in Studio. |
+| a sink that is no Property | DataLink writes only to `Property` elements. Use a Property as target. |
+| a binding, method or control packet | the interface is not HTTP, MQTT, Modbus or OPC UA, or the form writes instead of reads |
+| `htv_headers`, a topic filter or `nsu=` | not supported, see [Limits](./limits.md#protocols-and-submodels) |
+| a security scheme | the scheme is missing in `securityDefinitions`, or the login is not supported. A user name login on OPC UA needs `SignAndEncrypt`. |
+| Lua | the code does not compile in Lua 5.1, or is larger than 64 KiB |
+| AIMC 1.0 | the AIMC has the semantic ID of version 1.0. Convert it to 2.0 in Studio. |
+| `SourceId` or `SinkId` | IDs are empty or repeated, or without a transformation they do not pair one to one |
+
+## A source has no value
+
+The state `degraded` means the mapping runs, but a source failed. Its last error says why:
+
+* `not on the allowlist`: add the host and port to `allowlist` and restart DataLink.
+* A refused connection or a timeout: check that the device is reachable from DataLink's container or pod, and that the endpoint in the AID is right. After three failed reads, DataLink waits up to 30 s before it tries the device again.
+* A missing credential, or a credential for another origin: the binding in `credentials` must match the AID submodel ID, the interface, the scheme name and the origin of the endpoint.
+* An MQTT topic without messages: DataLink waits for the next message. Retained messages arrive at once.
+* An untrusted OPC UA certificate: put the server's certificate or its CA in `opcua.trust`. The certificate must name the host in the endpoint URL.
+* A value that does not decode: check the property's type and content type. Text that is no JSON, such as `on`, needs the content type `text/plain`.
+
+## An evaluation or a write fails
+
+With `failing`, the error names the transformation or the sink:
+
+* A Lua error, such as indexing a `nil` value. Raise no error while a source is still `nil`, or return `{}` then. Try the code with *Test* or *Run with live data* in Studio.
+* The time limit of `lua.timeout`, 100 ms by default.
+* A value that does not fit the sink's value type, such as a fraction for an `xs:int` sink. Round in the transformation, or change the value type.
+* A write the AAS server refused with 401 or 403: DataLink's identity needs write access to the sink. See [Security](./security.md#aas-servers).
+
+## Values do not change in the AAS
+
+* The source value does not change. DataLink skips a write when the value equals the last one it wrote.
+* The polling interval is long. Without one in the mapping, DataLink polls every 10 s.
+* The AAS server is slow. DataLink keeps only the newest value per sink and writes at most `aas.writes.maxPerSecond` per replica.
+* Studio shows values only when you read them again. Turn on auto refresh in Studio.
+
+## DataLink does not start
+
+DataLink checks the configuration at startup and exits with a list of problems, such as both registries and a repository or an invalid allowlist entry. Device credentials are read only when they are needed, so a missing device secret shows as an error of the mapping, not at startup. The log of the failed container shows them.
+
+`readyz` reports not ready until a discovery has been applied. If the AAS server can not be reached, the pod stays not ready, and DataLink retries the discovery with a backoff.
