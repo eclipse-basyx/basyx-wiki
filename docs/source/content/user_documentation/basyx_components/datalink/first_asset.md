@@ -2,7 +2,7 @@
 
 This page connects one device to a shell, from an empty DataLink setup to a value that updates in the AAS. The example is a machine with an OPC UA server at `192.168.10.20:4840`, without security, whose spindle temperature is the node `ns=2;s=Spindle.Temperature`. The value goes to the Property `SpindleTemperature` in a submodel `OperationalData` of the machine's shell.
 
-For another protocol the steps are the same. [Scenarios](./scenarios.md) has the parts that change for HTTP, MQTT and Modbus TCP.
+For another protocol the steps are the same. [Scenarios](./scenarios.md) has the parts that change for HTTP, MQTT, Modbus TCP and SNMP.
 
 You need:
 
