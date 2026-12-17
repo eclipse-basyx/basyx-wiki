@@ -18,7 +18,7 @@ A property that DataLink writes must be:
 |---|---|
 | HTTP | `htv_methodName` `PUT`, `POST` or `PATCH` |
 | MQTT | `mqv_controlPacket` `publish`, optionally with `mqv_qos` and `mqv_retain`; without them DataLink publishes with QoS 0, so the result is `sent` |
-| Modbus TCP | `modv_function` `writeSingleCoil`, `writeMultipleCoils`, `writeSingleHoldingRegister` or `writeMultipleHoldingRegisters`, or `modv_entity` `Coil` or `HoldingRegister` without a function |
+| Modbus TCP | `modv_function` `writeSingleCoil`, `writeMultipleCoils`, `writeSingleHoldingRegister` or `writeMultipleHoldingRegisters`, or `modv_entity` `Coil` or `HoldingRegister` without a function; a value goes to one coil, or to one register without `modv_type` |
 | OPC UA | any; DataLink converts the value to the node's data type, which must be Boolean, an integer type, Float, Double or String; writes to a node of another type, such as DateTime, are refused |
 
 HTTP bodies and MQTT payloads are JSON, such as `"on"` with quotes, also for content types that end in `+json`, or the plain value with `contentType` `text/plain`. Writes with any other content type are refused.
@@ -66,8 +66,8 @@ Keep setpoints in a submodel of their own, apart from the values DataLink writes
 
 * Each sink is written on its own, one write at a time. A newer value replaces one that waits.
 * `devices.writes.maxPerSecond` limits each device endpoint on each replica: an HTTP origin, an MQTT broker, a Modbus host, port and unit, or an OPC UA endpoint.
-* A write that did not reach the device, such as a refused connection, is retried with a backoff from 1 s to 30 s until it is written or a newer value comes.
-* A write that may have reached the device without a clear answer, such as a timeout, HTTP 408, 429 or 5xx, or a Modbus exception other than 01 to 03, such as 04 or 06, is retried only if repeating it does no harm: HTTP `PUT`, Modbus, OPC UA and MQTT. HTTP `POST` and `PATCH` end with the result `unknown`.
+* A write that did not reach the device, such as a refused connection or HTTP 408 or 429, is retried with a backoff from 1 s to 30 s until it is written or a newer value comes.
+* A write that may have reached the device without a clear answer, such as a timeout, HTTP 5xx, or a Modbus exception other than 01 to 03, such as 04 or 06, is retried only if repeating it does no harm: HTTP `PUT`, Modbus, OPC UA and MQTT. HTTP `POST` and `PATCH` end with the result `unknown`.
 * A write that the device refused, such as with another HTTP 4xx or a redirect, Modbus exception 01 to 03 or an OPC UA `BadUserAccessDenied`, is not retried, and the same value is not sent again unless the mapping writes in order. The mapping stays `failing` until a write to that sink goes through.
 
 Some devices need writes in order, such as a setpoint before the bit that starts the motion. Set `orderRelevant` to true on the mapping's `Sinks` list, or switch on *Write in order* in Studio. DataLink then writes all sinks of an evaluation in the order of the list, also those that did not change. A write that failed is retried before the sequence goes on. A refused write, an `unknown` result, or a newer evaluation during a retry drops the rest of the sequence. Two sinks may then point to the same property, or to the same Modbus register or OPC UA node, such as for setting a bit and clearing it again. Without `orderRelevant`, DataLink refuses such a mapping.
