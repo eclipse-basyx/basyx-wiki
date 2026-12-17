@@ -32,7 +32,7 @@ An SNMP SET must name the object's type, which the AID does not give. DataLink r
 * Gauge32, TimeTicks and Unsigned32 take an integer from 0 to 2^32 - 1,
 * OCTET STRING takes the value's lexical form, as `text/plain` does.
 
-Other types, such as the counters, which SMIv2 makes read-only, are refused, and so is an OID without an object. The community is the `key` bound to the form's or the endpoint's `psk` scheme, as for reads (see [protocols](./protocols.md#snmp)). Agents commonly let a separate community write, such as `private`, so give the writable objects a form `security` of their own.
+Other types, such as the counters, which SMIv2 makes read-only, are refused, and so is an OID without an object. The community is the `key` bound to the form's or the endpoint's `psk` scheme, as for reads (see [protocols](./protocols.md#snmp)). Agents commonly let a separate community write, such as `private`, so give the writable objects a form `security` of their own. A form's `security` holds for its reads too; [security](./security.md#device-credentials) describes how to keep the write community off the polls.
 
 In BaSyx Studio, the element picker of the mapping editor offers such properties as targets. Studio shows the rules above as findings.
 
