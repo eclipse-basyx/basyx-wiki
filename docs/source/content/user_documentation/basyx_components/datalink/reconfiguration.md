@@ -12,7 +12,7 @@ DataLink follows the CloudEvents that BaSyx Go publishes when a submodel is crea
 | `mqtt` | `{topicPrefix}/submodelrepository/submodel/+` on the broker | `BASYX_EVENTING_SINKS=mqtt` with eventing and the outbox enabled |
 | `amqp` | a queue of DataLink's own, bound to BaSyx Go's exchange | `BASYX_EVENTING_SINKS=amqp` |
 | `kafka` | all partitions of the topic, `basyx.events` by default | `BASYX_EVENTING_SINKS=kafka` |
-| `none` | no events, only the periodic resync (the default) | |
+| `none` | no events, only the periodic resync (the default); mappings that write to devices are invalid | |
 
 ```yaml
 events:

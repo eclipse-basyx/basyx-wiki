@@ -36,7 +36,7 @@ BaSyx Studio uses these requests while you edit mappings.
 
 `POST /read` reads one property of a stored AID once. `POST /dry-run` compiles a mapping from the request, reads each source once, runs the transformation and returns each sink's value. Its sources and sinks must point to stored submodels. AAS sources are not read in a dry run.
 
-All three go through the allowlist. At most 4 of them run at once, each has 15 s, and a request body has at most 1 MiB. Dry runs run one transformation at a time. The [OpenAPI description](https://github.com/eclipse-basyx/basyx-datalink/blob/main/internal/admin/openapi.yaml) has the request formats: a dry run takes the mapping as `mapping`, an AIMC 2.0 MappingConfiguration in the AAS JSON format with the transformation base64 encoded, and for a mapping that writes to devices the values of its AAS sources as `values`.
+All three go through the allowlist. At most 4 of them run at once, each has 15 s, and a request body has at most 1 MiB. Dry runs run one transformation at a time. The [OpenAPI description](https://github.com/eclipse-basyx/basyx-datalink/blob/main/internal/admin/openapi.yaml) has the request formats: a dry run takes the mapping as `mapping`, an AIMC 2.0 MappingConfiguration in the AAS JSON format with the transformation base64 encoded, and the values of its AAS sources as `values`, by SourceId.
 
 ## Probes
 

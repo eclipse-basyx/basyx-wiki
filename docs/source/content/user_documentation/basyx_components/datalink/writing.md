@@ -56,7 +56,7 @@ DataLink writes changes, not states:
 
 * When a mapping starts, DataLink takes the current values of its sources without writing them. A restart, a moved mapping or a new replica sends nothing to the device.
 * Afterwards, a mapping is evaluated only when a source value changed, and a result equal to the last value written to the sink is not sent again.
-* A value that DataLink itself wrote to the source element, from another mapping, is not written to the device. The mapping is `failing` with the result `loop`. DataLink also refuses a mapping whose sinks lead back to its sources through the mappings of the same AIMC, such as one that reads and writes the same Modbus register or OPC UA node, also through two property definitions.
+* A value that DataLink itself wrote to the source element, from another mapping, is not written to the device. The mapping is `failing` with the result `loop`. DataLink also refuses a mapping whose sinks lead back to its sources through the mappings of the same AIMC, such as one that reads and writes the same Modbus register or OPC UA node, also through two property definitions. Modbus registers are compared by start address, so overlapping ranges are not caught. HTTP and MQTT properties are compared as AID elements: two definitions of one URL or topic are not seen as one.
 
 Keep setpoints in a submodel of their own, apart from the values DataLink writes. Otherwise DataLink's own writes cause reads that change nothing.
 
@@ -66,7 +66,8 @@ Keep setpoints in a submodel of their own, apart from the values DataLink writes
 * `devices.writes.maxPerSecond` limits each device endpoint: an HTTP origin, an MQTT broker, a Modbus host and unit, or an OPC UA endpoint.
 * A write that did not reach the device, such as a refused connection, is retried with a backoff from 1 s to 30 s until it is written or a newer value comes.
 * A write that may have reached the device without a clear answer, such as a timeout, is retried only if repeating it does no harm: HTTP `PUT`, Modbus, OPC UA and MQTT. HTTP `POST` and `PATCH` end with the result `unknown`.
-* A write that the device refused, such as with HTTP 400, Modbus exception 01 to 03 or an OPC UA `BadUserAccessDenied`, is not retried. Other Modbus exceptions, such as 04 or 06, count as failed and are retried. It is sent again only for another value.
+* A write that did not reach the device or got no clear answer includes HTTP 408, 429 and 5xx, and Modbus exceptions other than 01 to 03, such as 04 or 06.
+* A write that the device refused, such as with another HTTP 4xx or a redirect, Modbus exception 01 to 03 or an OPC UA `BadUserAccessDenied`, is not retried, and the same value is not sent again. The mapping stays `failing` until a write to that sink goes through.
 
 Some devices need writes in order, such as a setpoint before the bit that starts the motion. Set `orderRelevant` to true on the mapping's `Sinks` list, or switch on *Write in order* in Studio. DataLink then writes all sinks of an evaluation in the order of the list, also those that did not change. A write that failed is retried before the sequence goes on. A refused write, an `unknown` result, or a newer evaluation during a retry drops the rest of the sequence. Two sinks may then point to the same property, or to the same Modbus register or OPC UA node, such as for setting a bit and clearing it again. Without `orderRelevant`, DataLink refuses such a mapping.
 
@@ -78,16 +79,16 @@ OPC UA writes over a channel without security are allowed. DataLink logs a warni
 
 | Result | Meaning |
 |---|---|
-| `written` | the device confirmed the write |
+| `written` | the device confirmed the write; for MQTT with QoS 1 or 2, the broker did |
 | `sent` | published with MQTT QoS 0, which has no confirmation |
-| `refused` | the device, or DataLink for a value outside `min_max` or `enum`, refused the value |
+| `refused` | the device refused the value, or DataLink did, for a value outside `min_max` or `enum` or one that does not fit the property's type, the `modv_type` or the OPC UA data type |
 | `failed` | the write failed and is retried |
 | `unknown` | an HTTP `POST` or `PATCH` may or may not have arrived; it is not retried |
 | `loop` | the source value came from DataLink's own write to the AAS |
 
 The asset interfaces app of BaSyx Studio shows this status in the AIMC view, with the role `datalink-viewer`.
 
-`POST /dry-run` takes the values of the mapping's submodel element sources in the request, in `values` by SourceId, reads its device sources once, and answers with the request each sink would send: method and URL, Modbus function and registers, OPC UA node and data type, or MQTT topic, QoS and retain, with the payload. In order, a refused sink ends the sequence, and the sinks after it show no request. It sends nothing. The admin API has no endpoint that writes to a device.
+`POST /dry-run` takes the values of the mapping's submodel element sources in the request, in `values` by SourceId, reads its device sources once, and answers with the request each sink would send: method and URL, Modbus function and registers, OPC UA node and data type, or MQTT topic, QoS and retain, with the payload. In order, a refused sink ends the sequence, and the sinks after it show no request. It writes nothing, but for an OPC UA sink it connects to the server with the bound credentials to read the node's data type. The admin API has no endpoint that writes to a device.
 
 Each write is logged at info level with the mapping, the sink, the target, the value (cut to 1 KiB), the result and the event or source that caused it, and counted in `datalink_device_writes_total{endpoint,result}` (see [observability](./observability.md)).
 

@@ -8,7 +8,7 @@ DataLink reads device sources over HTTP, MQTT, Modbus TCP and OPC UA. The bindin
 | MQTT | subscribed |
 | Modbus TCP | polled |
 | OPC UA | subscribed if the property is `observable`, else polled |
-| AAS source | polled with `GET .../$value` |
+| AAS source | polled with `GET .../$value`; in a mapping that writes to devices, read on update events instead |
 
 ## Polling
 
@@ -76,7 +76,7 @@ Channel security comes from `uav_channelsec` in the AID:
 
 ## AAS Sources
 
-A source that points to any element other than an AID property definition is an AAS source. DataLink reads its value from the AAS server with `GET .../$value` at the polling interval.
+A source that points to any element other than an AID property definition is an AAS source. DataLink reads its value from the AAS server with `GET .../$value` at the polling interval. In a mapping that writes to devices, it reads the value when an update event names its submodel, so such a mapping needs `events.source`.
 
 ## Next
 

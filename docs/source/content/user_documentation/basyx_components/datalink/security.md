@@ -98,7 +98,7 @@ The admin API has three roles. None includes another.
 | `datalink-operator` | `POST /reload` |
 | `datalink-device` | `POST /dry-run`, `POST /read`, `POST /browse` |
 
-Reads and browsing of a stored AID interface reach devices with the bound credentials. Dry runs also run the caller's Lua. Give the `datalink-device` role only to those who may write AIMC submodels. Dry runs of mappings that write to devices send nothing to the devices they write; they read device sources as other dry runs do.
+Reads and browsing of a stored AID interface reach devices with the bound credentials. Dry runs also run the caller's Lua. Give the `datalink-device` role only to those who may write AIMC submodels. Dry runs of mappings that write to devices write nothing; they read device sources as other dry runs do, and for an OPC UA sink read the node's data type with the bound credentials.
 
 With `admin.oidc`, callers send an access token of the issuer whose `aud` has the configured audience:
 
