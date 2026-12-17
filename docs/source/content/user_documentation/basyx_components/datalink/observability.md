@@ -23,7 +23,7 @@ Each mapping is in one of these states:
 | `starting` | not evaluated yet |
 | `running` | evaluated without error. Check `sinkValues` and their times to see what was written. |
 | `degraded` | running, but a source has no fresh value |
-| `failing` | the last evaluation failed, such as with a Lua error, writes to the AAS or to a device fail, or a source value came from DataLink's own write (a loop) |
+| `failing` | the last evaluation failed, such as with a Lua error, writes to the AAS or to a device fail, or a source value came from DataLink's own write and the mapping's device sinks lead back to it (a loop) |
 | `invalid` | the AIMC content is wrong, and the mapping does not run |
 
 The status also has the last error with its source or sink, the findings of an invalid mapping, the last value of each source and the last value written to each sink.
