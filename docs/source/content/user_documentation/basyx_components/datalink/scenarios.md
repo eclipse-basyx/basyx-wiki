@@ -93,7 +93,7 @@ DataLink reads an IO-Link device through the REST API of its IO-Link master. The
 | `Status` | `string` | `iolv_type` `UIntegerT`, `iolv_byteOffset` 2, `iolv_byteLength` 1, `iolv_bitOffset` 0, `iolv_bitLength` 2, and `iolv_enumeratedValues` with the `iolv_encodedPayload` 0, 1 and 2 and the `iolv_decodedPayload` `OK`, `Maintenance` and `Out of range` |
 | `Switching` | `boolean` | `iolv_type` `BooleanT`, `iolv_byteOffset` 3, `iolv_byteLength` 1, `iolv_bitOffset` 0 |
 
-If the master answers with the bytes `[1, 44, 1, 1]`, DataLink reads `Distance` 300 from the first two bytes, `Status` `Maintenance` from the two lowest bits of the third byte, and `Switching` `true` from the lowest bit of the fourth. Byte offsets count from the first byte of the payload, and bit offsets from the least significant bit of the selected bytes. Instead of three properties, one property with `iolv_type` `complex` can read the same datapoints as nested properties, each with an entry of the form's `iolv_payloadMapping`.
+If the master answers with the bytes `[1, 44, 1, 1]`, DataLink reads `Distance` 300 from the first two bytes, `Status` `Maintenance` from the two lowest bits of the third byte, and `Switching` `true` from the lowest bit of the fourth. Byte offsets count from the first byte of the payload, and bit offsets from the least significant bit of the selected bytes. Instead of three properties, one property with `iolv_type` `complex` can read the same datapoints as nested properties, each with an entry of the form's `iolv_payloadMapping`. Either way, the properties share one request to the master per polling interval.
 
 ```yaml
 allowlist:
