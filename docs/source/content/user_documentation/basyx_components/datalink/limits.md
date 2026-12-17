@@ -24,15 +24,17 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 * Loops are detected within one AIMC, and through the AAS across AIMCs that run on the same replica, also when they pass through other devices on the way. Not detected: loops through devices alone across AIMCs; a collection read by one AIMC that another writes into; overlapping Modbus ranges, or an address that is read and another that is written, such as a state and a command topic, when the loop does not pass through the AAS or the two are in different AIDs; loops across replicas, also through the AAS, so a loop between two AIMCs that one replica holds back can run once the AIMCs are on different replicas (see [scaling](./scaling.md#how-replicas-share-the-work)); and loops through the physics of the plant.
 * DataLink reads an OPC UA node's data type for writes once and keeps it until it restarts. If the type changes on the server, writes are refused with `Bad_TypeMismatch` until then. DataLink also keeps an SNMP object's type until it restarts. If the type changes on the agent, the agent refuses the writes, such as with `wrongType`.
 * SNMP writes set INTEGER, Gauge32, TimeTicks, Unsigned32 and OCTET STRING objects only.
+* IO-Link writes cover the whole process data or parameter. A datapoint inside a larger payload, such as one valve of a valve block, can not be written on its own. DataLink sends the key `iolink`, so a master that takes only `ioLink`, as in version 1.0.0 of the API's schema, refuses the writes.
 
 ## Protocols and Submodels
 
-* Device sources: HTTP, MQTT, Modbus TCP, OPC UA and SNMP. No other protocols.
+* Device sources: HTTP, MQTT, Modbus TCP, OPC UA, SNMP and IO-Link. No other protocols.
 * An HTTP response or an MQTT message may have at most 1 MiB.
 * MQTT devices over TLS or WebSocket are not supported.
 * HTTP forms with `htv_headers` are not supported.
 * Modbus RTU is not supported.
 * SNMP: only SNMPv1 and SNMPv2c, no SNMPv3, and no traps. Both send the community in clear text with every read and write. DataLink polls with `GET`. SNMP properties have no booleans and no nested properties. An OCTET STRING is read only as text, so binary values, such as a MAC address, can not be read. Integers above 2^53 - 1, such as a Counter64 of a fast interface after some weeks, can not be read either.
+* IO-Link: only through the REST API of the IO-Link master, not over PROFINET, and no `iolv_referenceToCondition`. DataLink polls the master. Numbers are read big-endian, byte offsets count from the first byte of the payload, and bit offsets from the least significant bit of the selected bytes, since AID 1.2 does not say. Integers above 2^53 - 1 can not be read.
 * OPC UA: no namespace URIs (`nsu=`) in node IDs, no `uav_browsePath` without an `id`, no nested properties, and no certificate or issued token logins.
 * Only AID 1.2 and AIMC 2.0. AID 1.0 and 1.1 and AIMC 1.0 are not supported.
 * AAS sinks must be `Property` elements. Device sinks are AID property definitions.

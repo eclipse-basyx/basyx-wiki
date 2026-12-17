@@ -48,15 +48,16 @@ The answer of `GET /mappings` has the findings. Common ones:
 |---|---|
 | a reference that does not resolve | the source or target was deleted or renamed. Pick it again in Studio. |
 | a sink that is no Property | DataLink writes only to `Property` elements of the AAS, or to device properties. Use a Property as target. |
-| a binding, method, control packet or `snmpv_pduType` | the interface is not HTTP, MQTT, Modbus, OPC UA or SNMP, or the form does not fit the use: a source's form must read, a device sink's form must write |
-| `htv_headers`, a topic filter, `nsu=` or SNMPv3 | not supported, see [Limits](./limits.md#protocols-and-submodels) |
+| a binding, method, control packet, `snmpv_pduType` or `iolv_accessRights` | the interface is not HTTP, MQTT, Modbus, OPC UA, SNMP or IO-Link, or the form does not fit the use: a source's form must read, a device sink's form must write. An IO-Link sink needs `iolv_accessRights` `W`, `WO` or `RW`; without it, the property counts as `R`. |
+| `htv_headers`, a topic filter, `nsu=`, SNMPv3, `iolink.profinet` or `iolv_referenceToCondition` | not supported, see [Limits](./limits.md#protocols-and-submodels) |
 | a security scheme | the scheme is missing in `securityDefinitions`, or the login is not supported. A user name login on OPC UA needs `SignAndEncrypt`. SNMP takes one `psk` scheme or `nosec`; define a separate write community's scheme in `securityDefinitions` and refer to it from the `security` of the writing form, not from the endpoint's `security`. |
+| `iolv_type`, an offset or `iolv_payloadMapping` | the IO-Link form has no `iolv_type` or one DataLink does not know, the bits do not fit their bytes, the property's `type` does not fit the datapoint, a nested property has no entry in `iolv_payloadMapping`, or a sink's form selects only part of the payload, see [Protocols](./protocols.md#io-link) |
 | Lua | the code does not compile in Lua 5.1, or is larger than 64 KiB |
 | AIMC 1.0 | the AIMC has the semantic ID of version 1.0. Convert it to 2.0 in Studio. |
 | `SourceId` or `SinkId` | IDs are empty or repeated, or without a transformation they do not pair one to one |
 | `devices.writes.allow` | the written interface, its origin, the property or a source's submodel is missing from the allowlist, see [writing to assets](./writing.md#allowing-writes) |
 | `events.source` | a mapping that writes to devices from AAS sources needs update events, see [Reconfiguration](./reconfiguration.md) |
-| `orderRelevant` | two sinks write the same property, register, node or SNMP object, which needs *Write in order* |
+| `orderRelevant` | two sinks write the same property, register, node, SNMP object or IO-Link process data or parameter, which needs *Write in order* |
 | a loop | the mapping's sinks lead back to its sources through the AIMC's mappings |
 
 ## A source has no value
@@ -67,6 +68,7 @@ The state `degraded` means the mapping runs, but a source failed. Its last error
 * A refused connection or a timeout: check that the device is reachable from DataLink's container or pod, and that the endpoint in the AID is right. After three failed reads, DataLink waits up to 30 s before it tries the device again.
 * A missing credential, or a credential for another origin: the binding in `credentials` must match the AID submodel ID, the interface, the scheme name and the origin of the endpoint.
 * A timeout of an SNMP agent: the agent drops a request with a community or version it does not take, without an answer, so a wrong community shows as a timeout, not as a refusal. Check the `key` of the credential binding, the form's `snmpv_version` or the endpoint's `protocolVersion`, and the agent's port, 161 by default. With only `nosec`, DataLink sends the community `public`.
+* An IO-Link master's answer with process data that is not valid: the device marks its input process data as not valid. Check the device's state at the master.
 * An MQTT topic without messages: DataLink waits for the next message. Retained messages arrive at once.
 * An untrusted OPC UA certificate: put the server's certificate or its CA in `opcua.trust`. The certificate must name the host in the endpoint URL.
 * A value that does not decode: check the property's type and content type. Text that is no JSON, such as `on`, needs the content type `text/plain`.
@@ -79,9 +81,9 @@ With `failing`, the error names the transformation or the sink:
 * The time limit of `lua.timeout`, 100 ms by default.
 * A value that does not fit the sink's value type, such as a fraction for an `xs:int` sink. Round in the transformation, or change the value type.
 * A write the AAS server refused with 401 or 403: DataLink's identity needs write access to the sink. See [Security](./security.md#aas-servers).
-* A device write with the result `refused`: the status has the device's answer. Check the value against the property's type and limits, and the device's access rights for DataLink's credentials. An SNMP `noAccess` often means the community may only read, and `notWritable` that the object can not be written at all, so check the OID. SNMPv1 agents answer both with `noSuchName`. The same value is not sent again unless the mapping writes in order.
+* A device write with the result `refused`: the status has the device's answer. Check the value against the property's type and limits, and the device's access rights for DataLink's credentials. An SNMP `noAccess` often means the community may only read, and `notWritable` that the object can not be written at all, so check the OID. SNMPv1 agents answer both with `noSuchName`. An IO-Link master answers with an error code of its API, such as 206 for a value of the wrong length; check `iolv_type` and `iolv_byteLength` against the device's IODD. The same value is not sent again unless the mapping writes in order.
 * A device write to an SNMP agent that `failed` without an answer: as for reads, the agent drops a request with a community or version it does not take. Check the `key` bound to the scheme of the writing form. DataLink retries the write until it goes through or a newer value comes.
-* A device write with the result `unknown`: an HTTP `POST` or `PATCH` got no clear answer and is not retried. A mapping that writes in order sends it again with the next evaluation. Check on the device whether it arrived.
+* A device write with the result `unknown`: an HTTP `POST` or `PATCH`, or an IO-Link command to a parameter with `iolv_accessRights` `W` or `WO`, got no clear answer and is not retried. A mapping that writes in order sends it again with the next evaluation. Check on the device whether it arrived.
 * A device write with the result `loop`: the source element holds a value another mapping wrote, and the mapping's device sinks lead back to that element through other mappings running on the replica. The error names the mapping that wrote the element, the last step of the way back. Follow the chain from there and break it. Reading a device property as the source instead does not break a real loop, and DataLink may then no longer see it. The result can also mean that the source holds what a mapping read from the AID of an asset that this mapping, or a mapping on the way, writes to. For a fan's state and command topic, keep the reported state and the setpoint in separate AAS elements. For a chain without a cycle between two datapoints of one AID, such as a sensor and a fan of one PLC, let the mapping read the sensor's property definition instead of the AAS element.
 
 ## Values do not change in the AAS

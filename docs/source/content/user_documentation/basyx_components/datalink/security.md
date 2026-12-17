@@ -33,7 +33,7 @@ credentials:
     password: { file: /run/secrets/pm200-password }
 ```
 
-The binding also names the origin the credential is for. If the AID's `base` points to another origin, DataLink refuses to send the credential and the mapping fails. So whoever can edit the AID can not point the interface at a host of their own and receive the password.
+The binding also names the origin the credential is for. If the AID's `base` points to another origin, DataLink refuses to send the credential and the mapping fails. So whoever can edit the AID can not point the interface at a host of their own and receive the password. For an IO-Link interface, the origin is the master's `http` or `https` origin, such as `http://master-3.plant.example.com`, not the `iolink.http` of the AID's `base`.
 
 A binding has a `username` and a `password`, for HTTP `basic`, MQTT and the OPC UA user name login, or a `key` for a `psk` scheme, not both. SNMP's community string is such a key:
 
@@ -71,7 +71,7 @@ credentials:
 
 `vault.address` must be `https`, or `http` on localhost. DataLink logs in with a token from `env` or `file`, or with the Kubernetes auth method.
 
-Secrets are read when they are needed: for HTTP and SNMP on each request, for MQTT on each connection attempt and for OPC UA when a session is created. A rotated secret is used without a restart. A Vault secret is cached and asked for again once its value is a minute old. While Vault can not be reached, DataLink keeps using the last value and logs a warning. The admin token is read at startup, so a new one needs a restart.
+Secrets are read when they are needed: for HTTP, IO-Link and SNMP on each request, for MQTT on each connection attempt and for OPC UA when a session is created. A rotated secret is used without a restart. A Vault secret is cached and asked for again once its value is a minute old. While Vault can not be reached, DataLink keeps using the last value and logs a warning. The admin token is read at startup, so a new one needs a restart.
 
 Secrets are never logged, written to the AAS or returned by the admin API.
 

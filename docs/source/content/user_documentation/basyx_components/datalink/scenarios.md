@@ -83,6 +83,26 @@ credentials:
 
 DataLink uses SNMPv2c unless the form's `snmpv_version`, or without it the endpoint's `protocolVersion`, says `SNMPv1`. With a `nosec` scheme, it sends the community `public`. [Protocols](./protocols.md#snmp) lists the types and how they are read.
 
+### Read an IO-Link device
+
+DataLink reads an IO-Link device through the REST API of its IO-Link master. The endpoint is `iolink.http://master-3.plant.example.com`, and each property's `href` names the device on the master, such as `/iolink/v1/devices/master1port2` for the device on port 2. The example is a distance sensor with 4 bytes of input process data. Each property's form says where its datapoint is:
+
+| Property | `type` | Form |
+|---|---|---|
+| `Distance` | `integer` | `iolv_type` `UInteger16`, `iolv_byteOffset` 0 |
+| `Status` | `string` | `iolv_type` `UIntegerT`, `iolv_byteOffset` 2, `iolv_byteLength` 1, `iolv_bitOffset` 0, `iolv_bitLength` 2, and `iolv_enumeratedValues` with the `iolv_encodedPayload` 0, 1 and 2 and the `iolv_decodedPayload` `OK`, `Maintenance` and `Out of range` |
+| `Switching` | `boolean` | `iolv_type` `BooleanT`, `iolv_byteOffset` 3, `iolv_byteLength` 1, `iolv_bitOffset` 0 |
+
+If the master answers with the bytes `[1, 44, 1, 1]`, DataLink reads `Distance` 300 from the first two bytes, `Status` `Maintenance` from the two lowest bits of the third byte, and `Switching` `true` from the lowest bit of the fourth. Byte offsets count from the first byte of the payload, and bit offsets from the least significant bit of the selected bytes. Instead of three properties, one property with `iolv_type` `complex` can read the same datapoints as nested properties, each with an entry of the form's `iolv_payloadMapping`.
+
+```yaml
+allowlist:
+  - host: master-3.plant.example.com
+    ports: [80]
+```
+
+The master is reached over `http`, so a credential binding for a `basic` scheme, and an entry of `devices.writes.allow`, name it as `http://master-3.plant.example.com`. [Protocols](./protocols.md#io-link) lists the types and how they are read, and [writing to assets](./writing.md) how to write process data or a parameter.
+
 ### Connect to a secured OPC UA server
 
 The interface's security has a secure channel (`uav_channelsec`) with the mode `SignAndEncrypt` and the policy `Basic256Sha256`, and a user authentication (`uav_authentication`) with the token type `username`. DataLink needs its own application certificate, the server's certificate and the user's password:
