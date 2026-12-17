@@ -138,7 +138,7 @@ Switch the editor to *Mappings* and choose *Add mapping*:
 A mapping of the PM-200 demo without transformation: each source writes to its target.
 ```
 
-DataLink writes only to `Property` elements. Studio also offers Range, MultiLanguageProperty, Blob, File and ReferenceElement targets, which DataLink reports as invalid.
+DataLink writes only to `Property` elements of the AAS, or to device properties as described in [writing to assets](./writing.md). Studio also offers Range, MultiLanguageProperty, Blob, File and ReferenceElement targets, which DataLink reports as invalid.
 
 *Run with live data* asks DataLink to read each source once and shows what each target would get. Nothing is written. Use it to check the mapping before you save.
 
