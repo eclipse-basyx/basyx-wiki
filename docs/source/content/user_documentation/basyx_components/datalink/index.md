@@ -1,6 +1,6 @@
 # BaSyx DataLink
 
-BaSyx DataLink keeps the values in your Asset Administration Shells in step with your assets. It reads values from devices over HTTP, MQTT, Modbus TCP and OPC UA, can compute new values from them in Lua, and writes the results to submodel elements.
+BaSyx DataLink keeps the values in your Asset Administration Shells in step with your assets. It reads values from devices over HTTP, MQTT, Modbus TCP and OPC UA, can compute new values from them in Lua, and writes the results to submodel elements. From version 0.2.0, it can also write values from the AAS to devices, once you allow it.
 
 DataLink is written in Go and succeeds the archived [BaSyx DataBridge](../databridge/index.md). The source code is in [eclipse-basyx/basyx-datalink](https://github.com/eclipse-basyx/basyx-datalink), and the image is [eclipsebasyx/datalink](https://hub.docker.com/r/eclipsebasyx/datalink) on Docker Hub.
 
@@ -61,6 +61,7 @@ troubleshooting
 
 configuration
 protocols
+writing
 transformations
 security
 reconfiguration

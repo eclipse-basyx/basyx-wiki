@@ -47,13 +47,17 @@ The answer of `GET /mappings` has the findings. Common ones:
 | Finding is about | Fix |
 |---|---|
 | a reference that does not resolve | the source or target was deleted or renamed. Pick it again in Studio. |
-| a sink that is no Property | DataLink writes only to `Property` elements. Use a Property as target. |
-| a binding, method or control packet | the interface is not HTTP, MQTT, Modbus or OPC UA, or the form writes instead of reads |
+| a sink that is no Property | DataLink writes only to `Property` elements of the AAS, or to device properties. Use a Property as target. |
+| a binding, method or control packet | the interface is not HTTP, MQTT, Modbus or OPC UA, or the form does not fit the use: a source's form must read, a device sink's form must write |
 | `htv_headers`, a topic filter or `nsu=` | not supported, see [Limits](./limits.md#protocols-and-submodels) |
 | a security scheme | the scheme is missing in `securityDefinitions`, or the login is not supported. A user name login on OPC UA needs `SignAndEncrypt`. |
 | Lua | the code does not compile in Lua 5.1, or is larger than 64 KiB |
 | AIMC 1.0 | the AIMC has the semantic ID of version 1.0. Convert it to 2.0 in Studio. |
 | `SourceId` or `SinkId` | IDs are empty or repeated, or without a transformation they do not pair one to one |
+| `devices.writes.allow` | the written interface, its origin, the property or a source's submodel is missing from the allowlist, see [writing to assets](./writing.md#allowing-writes) |
+| `events.source` | a mapping that writes to devices from AAS sources needs update events, see [Reconfiguration](./reconfiguration.md) |
+| `orderRelevant` | two sinks write the same property, register or node, which needs *Write in order* |
+| a loop | the mapping's sinks lead back to its sources through the AIMC's mappings |
 
 ## A source has no value
 
@@ -74,6 +78,9 @@ With `failing`, the error names the transformation or the sink:
 * The time limit of `lua.timeout`, 100 ms by default.
 * A value that does not fit the sink's value type, such as a fraction for an `xs:int` sink. Round in the transformation, or change the value type.
 * A write the AAS server refused with 401 or 403: DataLink's identity needs write access to the sink. See [Security](./security.md#aas-servers).
+* A device write with the result `refused`: the status has the device's answer. Check the value against the property's type and limits, and the device's access rights for DataLink's credentials. The same value is not sent again unless the mapping writes in order.
+* A device write with the result `unknown`: an HTTP `POST` or `PATCH` got no clear answer and is not retried. A mapping that writes in order sends it again with the next evaluation. Check on the device whether it arrived.
+* A device write with the result `loop`: the source element is the target of another mapping, and its value came from DataLink's own write. Use the device property as the source, or an element that no mapping writes.
 
 ## Values do not change in the AAS
 

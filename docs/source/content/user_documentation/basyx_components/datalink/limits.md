@@ -1,6 +1,6 @@
 # Limits
 
-DataLink 0.1 has these limits. Check them before you plan a deployment.
+DataLink 0.2 has these limits. Check them before you plan a deployment.
 
 ## No Buffering
 
@@ -14,9 +14,15 @@ Writes are not batched. Each sink is written with its own `PATCH .../$value` req
 
 Several replicas can share the AIMCs only through Kubernetes Leases. Outside Kubernetes, run one replica. When it stops, no mapping runs until it is back. Failover on Kubernetes takes about 30 s. See [scaling and failover](./scaling.md).
 
-## Read Only
+## Writing to Assets
 
-DataLink reads from assets and writes to the AAS. It does not write AAS values back to assets.
+DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AID interfaces that the operator allows (see [writing to assets](./writing.md)), with these limits:
+
+* AID actions can not be written; AID 1.2 does not define how.
+* DataLink does not write a status to the AAS. The person who changes a setpoint sees whether the device took it only in the admin API, the metrics or Studio's AIMC view.
+* A change of a source element while no replica runs the mapping is not written later.
+* Loops are detected within one AIMC and through DataLink's own writes to the AAS on the same replica. Not detected: chains through devices across AIMCs, a collection read by one AIMC that another writes into, an HTTP URL or MQTT topic read and written through two property definitions, overlapping Modbus ranges, and loops across replicas or through the physics of the plant.
+* DataLink reads an OPC UA node's data type for writes once and keeps it until it restarts. If the type changes on the server, writes are refused with `Bad_TypeMismatch` until then.
 
 ## Protocols and Submodels
 
@@ -27,7 +33,7 @@ DataLink reads from assets and writes to the AAS. It does not write AAS values b
 * Modbus RTU is not supported.
 * OPC UA: no namespace URIs (`nsu=`) in node IDs, no `uav_browsePath` without an `id`, no nested properties, and no certificate or issued token logins.
 * Only AID 1.2 and AIMC 2.0. AID 1.0 and 1.1 and AIMC 1.0 are not supported.
-* Sinks must be `Property` elements.
+* AAS sinks must be `Property` elements. Device sinks are AID property definitions.
 
 ## Transformations
 

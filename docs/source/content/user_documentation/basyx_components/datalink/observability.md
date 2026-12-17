@@ -23,7 +23,7 @@ Each mapping is in one of these states:
 | `starting` | not evaluated yet |
 | `running` | evaluated without error. Check `sinkValues` and their times to see what was written. |
 | `degraded` | running, but a source has no fresh value |
-| `failing` | the last evaluation failed, such as with a Lua error, or writes to the AAS fail |
+| `failing` | the last evaluation failed, such as with a Lua error, writes to the AAS or to a device fail, or a source value came from DataLink's own write (a loop) |
 | `invalid` | the AIMC content is wrong, and the mapping does not run |
 
 The status also has the last error with its source or sink, the findings of an invalid mapping, the last value of each source and the last value written to each sink.
@@ -36,7 +36,7 @@ BaSyx Studio uses these requests while you edit mappings.
 
 `POST /read` reads one property of a stored AID once. `POST /dry-run` compiles a mapping from the request, reads each source once, runs the transformation and returns each sink's value. Its sources and sinks must point to stored submodels. AAS sources are not read in a dry run.
 
-All three go through the allowlist. At most 4 of them run at once, each has 15 s, and a request body has at most 1 MiB. Dry runs run one transformation at a time. The [OpenAPI description](https://github.com/eclipse-basyx/basyx-datalink/blob/main/internal/admin/openapi.yaml) has the request formats: a dry run takes the mapping as `mapping`, an AIMC 2.0 MappingConfiguration in the AAS JSON format with the transformation base64 encoded.
+All three go through the allowlist. At most 4 of them run at once, each has 15 s, and a request body has at most 1 MiB. Dry runs run one transformation at a time. The [OpenAPI description](https://github.com/eclipse-basyx/basyx-datalink/blob/main/internal/admin/openapi.yaml) has the request formats: a dry run takes the mapping as `mapping`, an AIMC 2.0 MappingConfiguration in the AAS JSON format with the transformation base64 encoded, and the values of its AAS sources as `values`, by SourceId.
 
 ## Probes
 
@@ -44,7 +44,7 @@ All three go through the allowlist. At most 4 of them run at once, each has 15 s
 
 ## Logs
 
-DataLink logs JSON to standard error, one record per change of a mapping's state, with the mapping's ID and the error. Further errors while the state stays the same are not logged again. Failed writes are logged per retry. Written values are logged only at debug level.
+DataLink logs JSON to standard error, one record per change of a mapping's state, with the mapping's ID and the error. Further errors while the state stays the same are not logged again. Failed writes are logged per retry. Written values are logged only at debug level, except writes to devices, which are logged at info level with their value (see [writing to assets](./writing.md)).
 
 ## Metrics
 
@@ -57,6 +57,7 @@ With `metrics.listen` set, such as `:9090`, DataLink serves Prometheus metrics a
 | `datalink_lua_errors_total` | evaluations that failed in the transformation |
 | `datalink_reads_total{endpoint,result}` | values and errors of sources, by device origin or `aas` |
 | `datalink_writes_total{result}` | writes to the AAS: `ok`, `refused` or `failed` |
+| `datalink_device_writes_total{endpoint,result}` | writes to devices by origin: `written`, `sent`, `refused`, `failed`, `unknown` |
 | `datalink_connections{protocol}` | open MQTT, Modbus and OPC UA connections |
 | `datalink_event_lag_seconds` | from a change in BaSyx Go until DataLink takes the event |
 

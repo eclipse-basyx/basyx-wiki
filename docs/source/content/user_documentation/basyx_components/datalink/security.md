@@ -2,6 +2,8 @@
 
 Anyone who can write an AIMC or AID submodel that DataLink reads decides which hosts DataLink connects to, which Lua it runs and which AAS elements it writes. The operator of DataLink decides which networks it may reach, which device credentials exist and for which AID interfaces they are used, and with which identity DataLink writes to the AAS.
 
+Writes to devices add two groups: whoever edits an AIMC decides which device properties are written from which sources, and whoever can change a source element drives the device. DataLink does not learn who changed a value. So writes stay off until the operator allows each AID interface with its origin, properties and source submodels in `devices.writes.allow` (see [writing to assets](./writing.md)). DataLink's AAS identity needs only read access to the sources of writing mappings.
+
 ## Allowlist
 
 Every connection to an asset goes through the allowlist. It also covers dry runs, single reads and browsing through the admin API. An empty allowlist denies all connections.
@@ -96,7 +98,7 @@ The admin API has three roles. None includes another.
 | `datalink-operator` | `POST /reload` |
 | `datalink-device` | `POST /dry-run`, `POST /read`, `POST /browse` |
 
-Reads and browsing of a stored AID interface reach devices with the bound credentials. Dry runs also run the caller's Lua. Give the `datalink-device` role only to those who may write AIMC submodels.
+Reads and browsing of a stored AID interface reach devices with the bound credentials. Dry runs also run the caller's Lua. Give the `datalink-device` role only to those who may write AIMC submodels. Dry runs of mappings that write to devices write nothing; they read device sources as other dry runs do, and for an OPC UA sink read the node's data type with the bound credentials.
 
 With `admin.oidc`, callers send an access token of the issuer whose `aud` has the configured audience:
 

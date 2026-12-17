@@ -71,7 +71,7 @@ In the AIMC, the transformation is the Blob `Transformation` with the content ty
 
 ## Evaluation
 
-DataLink runs a mapping whenever one of its sources delivers a value, with the latest value of every source. A source without a value yet, or a failing one, is `nil`. A sink whose key is missing from the result is not written in this evaluation.
+DataLink runs a mapping whenever one of its sources delivers a value, with the latest value of every source. A mapping that writes to devices runs only when a source value changed, and sends nothing for the first values after a start (see [writing to assets](./writing.md#what-datalink-writes)). A source without a value yet, or a failing one, is `nil`. A sink whose key is missing from the result is not written in this evaluation.
 
 If a transformation raises an error while a source is `nil`, DataLink reports no error and writes nothing until every source has a value. Every other error marks the mapping as failing, such as:
 
@@ -79,7 +79,7 @@ If a transformation raises an error while a source is `nil`, DataLink reports no
 * a key that is not a `SinkId`,
 * a result that is not a table, or a table as a value,
 * NaN or an infinite number,
-* a value that does not fit its sink. Then no sink of this evaluation is written.
+* a value that does not fit its AAS sink. Then no sink of this evaluation is written.
 
 Evaluations of one mapping never overlap. Values that arrive during an evaluation are folded into the next one.
 
@@ -104,7 +104,9 @@ gopher-lua can not limit the memory of tables and strings that a script allocate
 
 ## Sinks
 
-A sink must be a `Property`. Other kinds, such as `Range` or `MultiLanguageProperty`, make the mapping invalid. The value is converted to the sink's `valueType`. An `xs:double` sink takes any number. An `xs:int` sink takes only a whole number in its range.
+A sink must be a `Property` or a device property (see [writing to assets](./writing.md)). Other kinds, such as `Range` or `MultiLanguageProperty`, make the mapping invalid. The value is converted to the sink's `valueType`. An `xs:double` sink takes any number. An `xs:int` sink takes only a whole number in its range. With a transformation, a value that does not fit an AAS sink fails the whole evaluation; without one, each pair is written on its own.
+
+For a device sink, the value is converted to the AID property's `type` and checked against its `min_max` and `enum`. A value that does not fit is refused for that sink alone. In a mapping that writes in order, the refusal also ends the sequence.
 
 `tostring` and the string functions write numbers with 14 significant digits, as Lua 5.1 does, so `tostring(0.1 + 0.2)` gives `0.3`.
 
