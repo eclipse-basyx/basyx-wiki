@@ -20,7 +20,7 @@ A property that DataLink writes must be:
 | MQTT | `mqv_controlPacket` `publish`, optionally with `mqv_qos` and `mqv_retain`; without them DataLink publishes with QoS 0, so the result is `sent` |
 | Modbus TCP | `modv_function` `writeSingleCoil`, `writeMultipleCoils`, `writeSingleHoldingRegister` or `writeMultipleHoldingRegisters`, or `modv_entity` `Coil` or `HoldingRegister` without a function; a value goes to one coil, or to one register without `modv_type` |
 | OPC UA | any; DataLink converts the value to the node's data type, which must be Boolean, an integer type, Float, Double or String; writes to a node of another type, such as DateTime, are refused |
-| SNMP | `snmpv_pduType` `SetRequestPDU`, or none; DataLink sets the OID with the type the agent reports for it |
+| SNMP | `snmpv_pduType` `SetRequestPDU`, or none; DataLink sets the OID with the type the agent reports for it. The property's type is `integer`, `number` or `string`, not `boolean`; a TruthValue is an integer, 1 for true and 2 for false |
 
 HTTP bodies and MQTT payloads are JSON, such as `"on"` with quotes, also for content types that end in `+json`, or the plain value with `contentType` `text/plain`. Writes with any other content type are refused.
 
