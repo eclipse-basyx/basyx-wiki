@@ -10,7 +10,7 @@ cd basyx-datalink
 docker compose --file examples/pm-200/docker-compose.yml up --build
 ```
 
-The simulator offers the four protocols DataLink supports. The demo's AID uses the host names `pm-200.local` and `broker.local`, which the Compose network provides.
+The simulator offers HTTP, MQTT, Modbus TCP and OPC UA. The demo's AID uses the host names `pm-200.local` and `broker.local`, which the Compose network provides.
 
 ## Watch the Values Change
 

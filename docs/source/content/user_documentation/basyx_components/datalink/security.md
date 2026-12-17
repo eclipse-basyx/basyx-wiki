@@ -35,6 +35,19 @@ credentials:
 
 The binding also names the origin the credential is for. If the AID's `base` points to another origin, DataLink refuses to send the credential and the mapping fails. So whoever can edit the AID can not point the interface at a host of their own and receive the password.
 
+A binding has a `username` and a `password`, for HTTP `basic`, MQTT and the OPC UA user name login, or a `key` for a `psk` scheme, not both. SNMP's community string is such a key:
+
+```yaml
+credentials:
+  - aid: urn:example:sm:switch-7:aid
+    interface: InterfaceSNMP
+    scheme: psk_sc
+    origin: snmp://switch-7.plant.example.com
+    key: { env: SWITCH7_COMMUNITY }
+```
+
+SNMPv1 and SNMPv2c send the community in clear text with every request, also with each poll. Anyone on the network path can read it. Give mappings that only read a community that may only read. A form's `security` holds for its reads too, so a property whose form names the write community sends it with each poll. To keep it off the polls, describe a writable object twice: one property with `snmpv_pduType` `GetRequestPDU` to read it, and one with `SetRequestPDU` and the write community in its form's `security` to write it.
+
 ## Secrets and Vault
 
 Every secret, device credentials as well as broker passwords, OIDC client secrets and the admin token, comes from an environment variable (`env`), a file (`file`) or a field of a secret in a KV version 2 engine of HashiCorp Vault or OpenBao (`vault`):
@@ -58,7 +71,7 @@ credentials:
 
 `vault.address` must be `https`, or `http` on localhost. DataLink logs in with a token from `env` or `file`, or with the Kubernetes auth method.
 
-Secrets are read when they are needed: for HTTP on each request, for MQTT on each connection attempt and for OPC UA when a session is created. A rotated secret is used without a restart. A Vault secret is cached and asked for again once its value is a minute old. While Vault can not be reached, DataLink keeps using the last value and logs a warning. The admin token is read at startup, so a new one needs a restart.
+Secrets are read when they are needed: for HTTP and SNMP on each request, for MQTT on each connection attempt and for OPC UA when a session is created. A rotated secret is used without a restart. A Vault secret is cached and asked for again once its value is a minute old. While Vault can not be reached, DataLink keeps using the last value and logs a warning. The admin token is read at startup, so a new one needs a restart.
 
 Secrets are never logged, written to the AAS or returned by the admin API.
 
@@ -98,7 +111,7 @@ The admin API has three roles. None includes another.
 | `datalink-operator` | `POST /reload` |
 | `datalink-device` | `POST /dry-run`, `POST /read`, `POST /browse` |
 
-Reads and browsing of a stored AID interface reach devices with the bound credentials. Dry runs also run the caller's Lua. Give the `datalink-device` role only to those who may write AIMC submodels. Dry runs of mappings that write to devices write nothing; they read device sources as other dry runs do, and for an OPC UA sink read the node's data type with the bound credentials.
+Reads and browsing of a stored AID interface reach devices with the bound credentials. Dry runs also run the caller's Lua. Give the `datalink-device` role only to those who may write AIMC submodels. Dry runs of mappings that write to devices write nothing; they read device sources as other dry runs do, and for an OPC UA or SNMP sink read the node's data type or the object's type with the bound credentials.
 
 With `admin.oidc`, callers send an access token of the issuer whose `aud` has the configured audience:
 

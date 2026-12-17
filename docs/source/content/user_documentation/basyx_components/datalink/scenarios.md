@@ -64,6 +64,25 @@ allowlist:
 
 Modbus has no security, so the interface uses a `nosec` scheme. Byte and word order are `modv_mostSignificantByte` and `modv_mostSignificantWord`, both `true` by default. [Protocols](./protocols.md#modbus-tcp) lists the types and register counts.
 
+### Read an SNMP agent
+
+The endpoint is `snmp://switch-7.plant.example.com`, port 161 by default. Each property's `href` is an OID, such as `1.3.6.1.2.1.1.3.0` for the agent's uptime, of type `integer`. The interface's security is a `psk` scheme, and DataLink takes the community string from the credential binding:
+
+```yaml
+allowlist:
+  - host: switch-7.plant.example.com
+    ports: [161]
+
+credentials:
+  - aid: urn:example:sm:switch-7:aid
+    interface: InterfaceSNMP
+    scheme: psk_sc                       # the name of the scheme in the AID
+    origin: snmp://switch-7.plant.example.com
+    key: { env: SWITCH7_COMMUNITY }
+```
+
+DataLink uses SNMPv2c unless the form's `snmpv_version`, or without it the endpoint's `protocolVersion`, says `SNMPv1`. With a `nosec` scheme, it sends the community `public`. [Protocols](./protocols.md#snmp) lists the types and how they are read.
+
 ### Connect to a secured OPC UA server
 
 The interface's security has a secure channel (`uav_channelsec`) with the mode `SignAndEncrypt` and the policy `Basic256Sha256`, and a user authentication (`uav_authentication`) with the token type `username`. DataLink needs its own application certificate, the server's certificate and the user's password:
