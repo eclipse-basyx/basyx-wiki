@@ -32,7 +32,7 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 * MQTT devices over TLS or WebSocket are not supported.
 * HTTP forms with `htv_headers` are not supported.
 * Modbus RTU is not supported.
-* SNMP: only SNMPv1 and SNMPv2c, no SNMPv3, and no traps. Both send the community in clear text with every read and write. DataLink polls with `GET`. SNMP properties have no booleans and no nested properties. An OCTET STRING is read only as text, so binary values, such as a MAC address, can not be read.
+* SNMP: only SNMPv1 and SNMPv2c, no SNMPv3, and no traps. Both send the community in clear text with every read and write. DataLink polls with `GET`. SNMP properties have no booleans and no nested properties. An OCTET STRING is read only as text, so binary values, such as a MAC address, can not be read. Integers above 2^53 - 1, such as a Counter64 of a fast interface after some weeks, can not be read either.
 * OPC UA: no namespace URIs (`nsu=`) in node IDs, no `uav_browsePath` without an `id`, no nested properties, and no certificate or issued token logins.
 * Only AID 1.2 and AIMC 2.0. AID 1.0 and 1.1 and AIMC 1.0 are not supported.
 * AAS sinks must be `Property` elements. Device sinks are AID property definitions.

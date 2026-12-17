@@ -46,7 +46,7 @@ credentials:
     key: { env: SWITCH7_COMMUNITY }
 ```
 
-SNMPv1 and SNMPv2c send the community in clear text with every request, also with each poll. Anyone on the network path can read it. Give mappings that only read a community that may only read.
+SNMPv1 and SNMPv2c send the community in clear text with every request, also with each poll. Anyone on the network path can read it. Give mappings that only read a community that may only read. A form's `security` holds for its reads too, so a property whose form names the write community sends it with each poll. To keep it off the polls, describe a writable object twice: one property with `snmpv_pduType` `GetRequestPDU` to read it, and one with `SetRequestPDU` and the write community in its form's `security` to write it.
 
 ## Secrets and Vault
 
