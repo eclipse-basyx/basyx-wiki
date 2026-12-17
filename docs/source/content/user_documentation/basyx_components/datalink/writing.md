@@ -56,7 +56,7 @@ DataLink writes changes, not states:
 
 * When a mapping starts, DataLink takes the current values of its sources without writing them. A restart, a moved mapping or a new replica sends nothing to the device.
 * Afterwards, a mapping is evaluated only when a source value changed, and a result equal to the last value written to the sink is not sent again.
-* A value that DataLink itself wrote to the source element, from another mapping, is not written to the device. The mapping is `failing` with the result `loop`. DataLink also refuses a mapping whose sinks lead back to its sources through the mappings of the same AIMC.
+* A value that DataLink itself wrote to the source element, from another mapping, is not written to the device. The mapping is `failing` with the result `loop`. DataLink also refuses a mapping whose sinks lead back to its sources through the mappings of the same AIMC, such as one that reads and writes the same Modbus register or OPC UA node, also through two property definitions.
 
 Keep setpoints in a submodel of their own, apart from the values DataLink writes. Otherwise DataLink's own writes cause reads that change nothing.
 
@@ -68,7 +68,7 @@ Keep setpoints in a submodel of their own, apart from the values DataLink writes
 * A write that may have reached the device without a clear answer, such as a timeout, is retried only if repeating it does no harm: HTTP `PUT`, Modbus, OPC UA and MQTT. HTTP `POST` and `PATCH` end with the result `unknown`.
 * A write that the device refused, such as with HTTP 400, a Modbus exception or an OPC UA `BadUserAccessDenied`, is not retried. It is sent again only for another value.
 
-Some devices need writes in order, such as a setpoint before the bit that starts the motion. Set `orderRelevant` to true on the mapping's `Sinks` list, or switch on *write in order* in Studio. DataLink then writes all sinks of an evaluation in the order of the list, also those that did not change, and drops the rest of the sequence if one write fails or is refused. Two sinks may then point to the same property, such as for setting a bit and clearing it again.
+Some devices need writes in order, such as a setpoint before the bit that starts the motion. Set `orderRelevant` to true on the mapping's `Sinks` list, or switch on *write in order* in Studio. DataLink then writes all sinks of an evaluation in the order of the list, also those that did not change, and drops the rest of the sequence if one write fails or is refused. Two sinks may then point to the same property, or to the same Modbus register or OPC UA node, such as for setting a bit and clearing it again. Without `orderRelevant`, DataLink refuses such a mapping.
 
 OPC UA writes over a channel without security are allowed. DataLink logs a warning when such a mapping starts, and Studio shows one in the editor.
 
