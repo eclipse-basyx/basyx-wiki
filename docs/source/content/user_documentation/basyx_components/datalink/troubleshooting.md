@@ -50,7 +50,7 @@ The answer of `GET /mappings` has the findings. Common ones:
 | a sink that is no Property | DataLink writes only to `Property` elements of the AAS, or to device properties. Use a Property as target. |
 | a binding, method, control packet or `snmpv_pduType` | the interface is not HTTP, MQTT, Modbus, OPC UA or SNMP, or the form does not fit the use: a source's form must read, a device sink's form must write |
 | `htv_headers`, a topic filter, `nsu=` or SNMPv3 | not supported, see [Limits](./limits.md#protocols-and-submodels) |
-| a security scheme | the scheme is missing in `securityDefinitions`, or the login is not supported. A user name login on OPC UA needs `SignAndEncrypt`. SNMP takes one `psk` scheme or `nosec`; give a separate write community its own scheme in the `security` of the writing form, not a second one on the endpoint. |
+| a security scheme | the scheme is missing in `securityDefinitions`, or the login is not supported. A user name login on OPC UA needs `SignAndEncrypt`. SNMP takes one `psk` scheme or `nosec`; define a separate write community's scheme in `securityDefinitions` and refer to it from the `security` of the writing form, not from the endpoint's `security`. |
 | Lua | the code does not compile in Lua 5.1, or is larger than 64 KiB |
 | AIMC 1.0 | the AIMC has the semantic ID of version 1.0. Convert it to 2.0 in Studio. |
 | `SourceId` or `SinkId` | IDs are empty or repeated, or without a transformation they do not pair one to one |
