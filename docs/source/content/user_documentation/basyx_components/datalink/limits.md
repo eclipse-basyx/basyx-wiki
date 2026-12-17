@@ -1,6 +1,6 @@
 # Limits
 
-DataLink 0.1 has these limits. Check them before you plan a deployment.
+DataLink 0.2 has these limits. Check them before you plan a deployment.
 
 ## No Buffering
 
@@ -32,7 +32,7 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 * Modbus RTU is not supported.
 * OPC UA: no namespace URIs (`nsu=`) in node IDs, no `uav_browsePath` without an `id`, no nested properties, and no certificate or issued token logins.
 * Only AID 1.2 and AIMC 2.0. AID 1.0 and 1.1 and AIMC 1.0 are not supported.
-* Sinks must be `Property` elements.
+* AAS sinks must be `Property` elements. Device sinks are AID property definitions.
 
 ## Transformations
 

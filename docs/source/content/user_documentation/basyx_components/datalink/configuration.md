@@ -33,7 +33,7 @@ The [security](./security.md) page describes when secrets are read again.
 | `credentials` | | Device credentials, bound to an AID interface, a security scheme and an origin. |
 | `vault` | | The Vault or OpenBao server for secrets with `vault`. |
 | `opcua.certificate`, `opcua.key`, `opcua.trust` | | DataLink's OPC UA application certificate, its RSA key and the server certificates and CAs to trust. |
-| `devices.writes.maxPerSecond` | `10` | Writes per second to each device endpoint, see [writing to assets](./writing.md). |
+| `devices.writes.maxPerSecond` | `10` | Writes per second to each device endpoint, at most 10000, see [writing to assets](./writing.md). |
 | `devices.writes.allow` | empty | The AID interfaces DataLink may write to, with the device's origin, the properties and the source submodels. Empty turns writes off. |
 | `events.source` | `none` | `feed`, `mqtt`, `amqp`, `kafka` or `none`, see [events and reconfiguration](./reconfiguration.md). |
 | `events.feed.url`, `events.feed.interval` | interval `2s` | The BaSyx Go service whose event feed DataLink polls. |
