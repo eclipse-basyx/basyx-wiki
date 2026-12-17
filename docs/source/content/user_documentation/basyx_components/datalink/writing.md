@@ -58,7 +58,7 @@ DataLink writes changes, not states:
 
 * When a mapping starts, DataLink takes the current values of its sources without writing them. A restart, a moved mapping or a new replica sends nothing to the device.
 * Afterwards, a mapping is evaluated only when a source value changed, and a result equal to the last value written to the sink is not sent again.
-* A value that DataLink itself wrote to the source element, from another mapping, is not written to the device, but the other sources' changes still are. The mapping is `failing` with the result `loop` until the source holds another value. This also holds without a cycle: to pass a sensor on to another device, a mapping reads the sensor's property definition, not the AAS element another mapping writes it to. DataLink also refuses a mapping whose sinks lead back to its sources through the mappings of the same AIMC, such as one that reads and writes the same Modbus register or OPC UA node, also through two property definitions. Modbus registers are compared by start address, so overlapping ranges are not caught. HTTP and MQTT properties are compared as AID elements: two definitions of one URL or topic are not seen as one.
+* A value that DataLink itself wrote to the source element, from another mapping, is not written to the device if the mapping's device sinks lead back to that element through the mappings running on the same replica, of any AIMC. A write to a device leads to each mapping that reads it, so the way back may pass through other devices. The other sources' changes are still written, and the mapping is `failing` with the result `loop` until the source holds another value. A chain without a cycle is passed on, such as a sensor's value that one AIMC writes to the AAS and another writes on to a fan. DataLink also refuses a mapping whose sinks lead back to its sources through the mappings of the same AIMC, such as one that reads and writes the same Modbus register or OPC UA node, also through two property definitions. Modbus registers are compared by start address, so overlapping ranges are not caught. HTTP and MQTT properties are compared as AID elements: two definitions of one URL or topic are not seen as one, also not in a loop through the AAS.
 
 Keep setpoints in a submodel of their own, apart from the values DataLink writes. Otherwise DataLink's own writes cause reads that change nothing.
 
@@ -85,7 +85,7 @@ OPC UA writes over a channel without security are allowed. DataLink logs a warni
 | `refused` | the device refused the value, or DataLink did, for a value outside `min_max` or `enum` or one that does not fit the property's type, the `modv_type` or the OPC UA data type |
 | `failed` | the write failed and is retried |
 | `unknown` | an HTTP `POST` or `PATCH` may or may not have arrived; it is not retried |
-| `loop` | the source value came from DataLink's own write to the AAS |
+| `loop` | the source value came from DataLink's own write to the AAS, and the mapping's device sinks lead back to that element through the mappings running on the replica |
 
 The asset interfaces app of BaSyx Studio shows this status in the AIMC view, with the role `datalink-viewer`.
 
