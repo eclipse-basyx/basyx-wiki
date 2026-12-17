@@ -80,7 +80,7 @@ With `failing`, the error names the transformation or the sink:
 * A write the AAS server refused with 401 or 403: DataLink's identity needs write access to the sink. See [Security](./security.md#aas-servers).
 * A device write with the result `refused`: the status has the device's answer. Check the value against the property's type and limits, and the device's access rights for DataLink's credentials. The same value is not sent again unless the mapping writes in order.
 * A device write with the result `unknown`: an HTTP `POST` or `PATCH` got no clear answer and is not retried. A mapping that writes in order sends it again with the next evaluation. Check on the device whether it arrived.
-* A device write with the result `loop`: the source value came from DataLink's own write to the AAS. Keep setpoints in a submodel apart from the values DataLink writes.
+* A device write with the result `loop`: the source element is the target of another mapping, and its value came from DataLink's own write. Use the device property as the source, or an element that no mapping writes.
 
 ## Values do not change in the AAS
 

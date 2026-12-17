@@ -21,7 +21,7 @@ A property that DataLink writes must be:
 | Modbus TCP | `modv_function` `writeSingleCoil`, `writeMultipleCoils`, `writeSingleHoldingRegister` or `writeMultipleHoldingRegisters`, or `modv_entity` `Coil` or `HoldingRegister` without a function |
 | OPC UA | any; DataLink converts the value to the node's data type, which must be Boolean, an integer type, Float, Double or String; writes to a node of another type, such as DateTime, are refused |
 
-HTTP bodies and MQTT payloads are JSON, such as `"on"` with quotes, or the plain value with `contentType` `text/plain`. Writes with any other content type are refused.
+HTTP bodies and MQTT payloads are JSON, such as `"on"` with quotes, also for content types that end in `+json`, or the plain value with `contentType` `text/plain`. Writes with any other content type are refused.
 
 DataLink checks `min_max` and `enum` of the property before it sends a value, and refuses a value outside them. The value is encoded as it would be decoded when read, with the same `modv_type` and byte and word order for Modbus.
 

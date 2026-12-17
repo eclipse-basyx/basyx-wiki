@@ -48,7 +48,7 @@ Every replica must get all events. Use `feed`, `kafka`, or `mqtt` without a `cli
 
 Limits and requests apply per replica:
 
-* `aas.writes.maxPerSecond` holds for each replica, so three replicas may write three times as fast.
+* `aas.writes.maxPerSecond` and `devices.writes.maxPerSecond` hold for each replica, so three replicas may write three times as fast.
 * AIMCs on different replicas open their own connections to one device. A device that accepts only one connection refuses the others.
 * `GET /mappings` and `POST /reload` act on the replica that answers. To reach all of them, call each pod, such as through a headless Service.
 
