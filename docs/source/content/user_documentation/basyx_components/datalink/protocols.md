@@ -85,7 +85,7 @@ A property of type `integer`, `number` or `string` can be read, or one without a
 
 The community string comes from DataLink's configuration, never from the AID. The interface uses a `psk` scheme, and the community is the `key` of its [credential binding](./security.md#device-credentials), not the scheme's `identity`, which would put it in the AID. With only `nosec`, DataLink sends `public`, the common read-only community. Any other scheme, or two `psk` schemes, make the mapping invalid. A form with its own `security` gives that object its own community, as AID 1.2 suggests for subtrees.
 
-Each request goes over a UDP socket of its own, which the allowlist checks like a connection. Answers from any other address than the agent's are dropped. DataLink waits 5 s for the answer and does not resend. The circuit breaker is kept per agent, version and community, since an agent drops a request with a version or community it does not take without an answer.
+Each request goes over a UDP socket of its own, which the allowlist checks like a connection. Answers from any other address than the agent's are dropped. DataLink waits 5 s for the answer and does not resend. The backoff after three failed reads (see [Polling](#polling)) is kept per agent, version and community, since an agent drops, without an answer, a request with a version or community it does not take.
 
 ## AAS Sources
 

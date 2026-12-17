@@ -81,7 +81,7 @@ credentials:
     key: { env: SWITCH7_COMMUNITY }
 ```
 
-DataLink uses SNMPv2c unless the form's `snmpv_version` or the endpoint's `protocolVersion` says `SNMPv1`. With a `nosec` scheme, it sends the community `public`. [Protocols](./protocols.md#snmp) lists the types and how they are read.
+DataLink uses SNMPv2c unless the form's `snmpv_version`, or without it the endpoint's `protocolVersion`, says `SNMPv1`. With a `nosec` scheme, it sends the community `public`. [Protocols](./protocols.md#snmp) lists the types and how they are read.
 
 ### Connect to a secured OPC UA server
 

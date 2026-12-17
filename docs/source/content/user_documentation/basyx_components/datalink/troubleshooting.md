@@ -48,7 +48,7 @@ The answer of `GET /mappings` has the findings. Common ones:
 |---|---|
 | a reference that does not resolve | the source or target was deleted or renamed. Pick it again in Studio. |
 | a sink that is no Property | DataLink writes only to `Property` elements of the AAS, or to device properties. Use a Property as target. |
-| a binding, method or control packet | the interface is not HTTP, MQTT, Modbus, OPC UA or SNMP, or the form does not fit the use: a source's form must read, a device sink's form must write |
+| a binding, method, control packet or `snmpv_pduType` | the interface is not HTTP, MQTT, Modbus, OPC UA or SNMP, or the form does not fit the use: a source's form must read, a device sink's form must write |
 | `htv_headers`, a topic filter, `nsu=` or SNMPv3 | not supported, see [Limits](./limits.md#protocols-and-submodels) |
 | a security scheme | the scheme is missing in `securityDefinitions`, or the login is not supported. A user name login on OPC UA needs `SignAndEncrypt`. |
 | Lua | the code does not compile in Lua 5.1, or is larger than 64 KiB |
@@ -56,7 +56,7 @@ The answer of `GET /mappings` has the findings. Common ones:
 | `SourceId` or `SinkId` | IDs are empty or repeated, or without a transformation they do not pair one to one |
 | `devices.writes.allow` | the written interface, its origin, the property or a source's submodel is missing from the allowlist, see [writing to assets](./writing.md#allowing-writes) |
 | `events.source` | a mapping that writes to devices from AAS sources needs update events, see [Reconfiguration](./reconfiguration.md) |
-| `orderRelevant` | two sinks write the same property, register or node, which needs *Write in order* |
+| `orderRelevant` | two sinks write the same property, register, node or SNMP object, which needs *Write in order* |
 | a loop | the mapping's sinks lead back to its sources through the AIMC's mappings |
 
 ## A source has no value
