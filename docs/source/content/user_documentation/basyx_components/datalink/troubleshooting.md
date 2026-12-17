@@ -78,8 +78,8 @@ With `failing`, the error names the transformation or the sink:
 * The time limit of `lua.timeout`, 100 ms by default.
 * A value that does not fit the sink's value type, such as a fraction for an `xs:int` sink. Round in the transformation, or change the value type.
 * A write the AAS server refused with 401 or 403: DataLink's identity needs write access to the sink. See [Security](./security.md#aas-servers).
-* A device write with the result `refused`: the status has the device's answer. Check the value against the property's type and limits, and the device's access rights for DataLink's credentials. The same value is not sent again.
-* A device write with the result `unknown`: an HTTP `POST` or `PATCH` got no clear answer and is not repeated. Check on the device whether it arrived.
+* A device write with the result `refused`: the status has the device's answer. Check the value against the property's type and limits, and the device's access rights for DataLink's credentials. The same value is not sent again unless the mapping writes in order.
+* A device write with the result `unknown`: an HTTP `POST` or `PATCH` got no clear answer and is not retried. A mapping that writes in order sends it again with the next evaluation. Check on the device whether it arrived.
 * A device write with the result `loop`: the source value came from DataLink's own write to the AAS. Keep setpoints in a submodel apart from the values DataLink writes.
 
 ## Values do not change in the AAS

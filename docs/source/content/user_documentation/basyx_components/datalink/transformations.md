@@ -104,7 +104,9 @@ gopher-lua can not limit the memory of tables and strings that a script allocate
 
 ## Sinks
 
-A sink must be a `Property`. Other kinds, such as `Range` or `MultiLanguageProperty`, make the mapping invalid. The value is converted to the sink's `valueType`. An `xs:double` sink takes any number. An `xs:int` sink takes only a whole number in its range.
+A sink must be a `Property` or a device property (see [writing to assets](./writing.md)). Other kinds, such as `Range` or `MultiLanguageProperty`, make the mapping invalid. The value is converted to the sink's `valueType`. An `xs:double` sink takes any number. An `xs:int` sink takes only a whole number in its range. A value that does not fit an AAS sink fails the whole evaluation.
+
+For a device sink, the value is converted to the AID property's `type` and checked against its `min_max` and `enum`. A value that does not fit is refused for that sink alone.
 
 `tostring` and the string functions write numbers with 14 significant digits, as Lua 5.1 does, so `tostring(0.1 + 0.2)` gives `0.3`.
 
