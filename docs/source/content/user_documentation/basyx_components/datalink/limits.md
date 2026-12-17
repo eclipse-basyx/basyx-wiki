@@ -21,7 +21,7 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 * AID actions can not be written; AID 1.2 does not define how.
 * DataLink does not write a status to the AAS. The person who changes a setpoint sees whether the device took it only in the admin API, the metrics or Studio's AIMC view.
 * A change of a source element while no replica runs the mapping is not written later.
-* Loops are detected within one AIMC and through DataLink's own writes to the AAS on the same replica. Not detected: chains through devices across AIMCs, an HTTP URL or MQTT topic read and written through two property definitions, overlapping Modbus ranges, and loops across replicas or through the physics of the plant.
+* Loops are detected within one AIMC and through DataLink's own writes to the AAS on the same replica. Not detected: chains through devices across AIMCs, a collection read by one AIMC that another writes into, an HTTP URL or MQTT topic read and written through two property definitions, overlapping Modbus ranges, and loops across replicas or through the physics of the plant.
 * DataLink reads an OPC UA node's data type for writes once and keeps it until it restarts. If the type changes on the server, writes are refused with `Bad_TypeMismatch` until then.
 
 ## Protocols and Submodels
