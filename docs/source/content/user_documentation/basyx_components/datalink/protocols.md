@@ -1,6 +1,6 @@
 # Protocols
 
-DataLink reads device sources over HTTP, MQTT, Modbus TCP and OPC UA. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink can also write to properties of these bindings; [writing to assets](./writing.md) describes the forms it needs.
+DataLink reads device sources over HTTP, MQTT, Modbus TCP, OPC UA and SNMP. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink can also write to properties of these bindings; [writing to assets](./writing.md) describes the forms it needs.
 
 | Binding | How DataLink reads |
 |---|---|
@@ -8,6 +8,7 @@ DataLink reads device sources over HTTP, MQTT, Modbus TCP and OPC UA. The bindin
 | MQTT | subscribed |
 | Modbus TCP | polled |
 | OPC UA | subscribed if the property is `observable`, else polled |
+| SNMP | polled with `GET`; traps are not supported |
 | AAS source | polled with `GET .../$value`; in a mapping that writes to devices, read on update events instead |
 
 ## Polling
@@ -16,7 +17,7 @@ The interval of a polled source is its `PollingInterval` in the AIMC, else the m
 
 Sources with the same request (endpoint, form and credential) and the same interval share one request per tick, also across mappings. Each source takes its own value from the answer, such as another key of the same JSON response.
 
-After three polled reads in a row that did not reach an HTTP origin or an OPC UA endpoint, such as a refused connection or a timeout, its reads fail at once for a backoff from 1 s to 30 s, instead of each waiting for a timeout. An answer of the device, such as an HTTP 404 or a bad status of a node, does not count. A Modbus device backs off from the first failure.
+After three polled reads in a row that did not reach an HTTP origin, an OPC UA endpoint or an SNMP agent, such as a refused connection or a timeout, its reads fail at once for a backoff from 1 s to 30 s, instead of each waiting for a timeout. An answer of the device, such as an HTTP 404, a bad status of a node or an error status of an agent, does not count. A Modbus device backs off from the first failure.
 
 ## Decoding Values
 
@@ -73,6 +74,18 @@ Channel security comes from `uav_channelsec` in the AID:
 * `uav_securityPolicy`: `Basic256Sha256`, `Aes128_Sha256_RsaOaep` or `Aes256_Sha256_RsaPss`. The deprecated `Basic128Rsa15` and `Basic256` are refused.
 
 `uav_authentication` with `uav_userIdentityToken` `anonymous` or `username` sets the login. A user name login needs `SignAndEncrypt`. Certificate and issued token logins are not supported. Without `uav_channelsec`, DataLink connects with security policy None and an anonymous session. The [security](./security.md) page describes the certificates.
+
+## SNMP
+
+The `base` is `snmp`, with the agent's host and port, 161 by default. The `href` is the OID, such as `1.3.6.1.2.1.1.5.0`, with or without a leading `.` or `/`, or `snmp://host:port/OID` at the agent of `base`. An OID that BER can not encode, such as one whose first number is above 2, makes the mapping invalid.
+
+The version is the form's `snmpv_version`, else `protocolVersion` of the endpoint metadata: `SNMPv1` or `SNMPv2c`, the default. SNMPv3 makes the mapping invalid. The form's `snmpv_pduType` is optional. It must be `GetRequestPDU` for a source and `SetRequestPDU` for a sink; without it, a form does both.
+
+A property of type `integer`, `number` or `string` can be read, or one without a type. SNMP has no booleans and no nested properties. The integer types (INTEGER, Counter32, Gauge32, TimeTicks, Unsigned32, Counter64) become numbers, up to 2^53 - 1. An Opaque float becomes the shortest decimal of the float32. An OCTET STRING becomes text without trailing NULs, and must be UTF-8 without control characters other than tab and line breaks. An IpAddress and an OID become text. Text is then parsed by `type`, as for `text/plain`. No object at the OID, or an error status of the agent, is an error.
+
+The community string comes from DataLink's configuration, never from the AID. The interface uses a `psk` scheme, and the community is the `key` of its [credential binding](./security.md#device-credentials), not the scheme's `identity`, which would put it in the AID. With only `nosec`, DataLink sends `public`, the common read-only community. Any other scheme, or two `psk` schemes, make the mapping invalid. A form with its own `security` gives that object its own community, as AID 1.2 suggests for subtrees.
+
+Each request goes over a UDP socket of its own, which the allowlist checks like a connection. Answers from any other address than the agent's are dropped. DataLink waits 5 s for the answer and does not resend. The circuit breaker is kept per agent, version and community, since an agent drops a request with a version or community it does not take without an answer.
 
 ## AAS Sources
 

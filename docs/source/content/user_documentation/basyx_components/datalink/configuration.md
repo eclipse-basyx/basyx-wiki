@@ -30,7 +30,7 @@ The [security](./security.md) page describes when secrets are read again.
 | `polling.default` | `10s` | The polling interval when neither the source nor the mapping sets one. |
 | `polling.minimum` | `100ms` | Lower intervals from AIMC content are raised to this. |
 | `allowlist` | empty | The networks and hosts DataLink may connect to for assets. Empty denies all. |
-| `credentials` | | Device credentials, bound to an AID interface, a security scheme and an origin. |
+| `credentials` | | Device credentials, bound to an AID interface, a security scheme and an origin. A binding has a `username` and a `password`, or a `key` for a `psk` scheme, such as SNMP's community string, not both. |
 | `vault` | | The Vault or OpenBao server for secrets with `vault`. |
 | `opcua.certificate`, `opcua.key`, `opcua.trust` | | DataLink's OPC UA application certificate, its RSA key and the server certificates and CAs to trust. |
 | `devices.writes.maxPerSecond` | `10` | Writes per second to each device endpoint, per replica, at most 10000, see [writing to assets](./writing.md). |
@@ -87,6 +87,11 @@ credentials:
     origin: http://pm-200.plant.example.com:8080
     username: { env: PM200_USER }
     password: { file: /run/secrets/pm200-password }
+  - aid: urn:example:sm:switch-7:aid
+    interface: InterfaceSNMP
+    scheme: psk_sc
+    origin: snmp://switch-7.plant.example.com
+    key: { env: SWITCH7_COMMUNITY }   # the community string of a psk scheme
 
 opcua:
   certificate: /etc/datalink/opcua.crt

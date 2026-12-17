@@ -48,8 +48,8 @@ The answer of `GET /mappings` has the findings. Common ones:
 |---|---|
 | a reference that does not resolve | the source or target was deleted or renamed. Pick it again in Studio. |
 | a sink that is no Property | DataLink writes only to `Property` elements of the AAS, or to device properties. Use a Property as target. |
-| a binding, method or control packet | the interface is not HTTP, MQTT, Modbus or OPC UA, or the form does not fit the use: a source's form must read, a device sink's form must write |
-| `htv_headers`, a topic filter or `nsu=` | not supported, see [Limits](./limits.md#protocols-and-submodels) |
+| a binding, method or control packet | the interface is not HTTP, MQTT, Modbus, OPC UA or SNMP, or the form does not fit the use: a source's form must read, a device sink's form must write |
+| `htv_headers`, a topic filter, `nsu=` or SNMPv3 | not supported, see [Limits](./limits.md#protocols-and-submodels) |
 | a security scheme | the scheme is missing in `securityDefinitions`, or the login is not supported. A user name login on OPC UA needs `SignAndEncrypt`. |
 | Lua | the code does not compile in Lua 5.1, or is larger than 64 KiB |
 | AIMC 1.0 | the AIMC has the semantic ID of version 1.0. Convert it to 2.0 in Studio. |
@@ -66,6 +66,7 @@ The state `degraded` means the mapping runs, but a source failed. Its last error
 * `not on the allowlist`: add the host and port to `allowlist` and restart DataLink.
 * A refused connection or a timeout: check that the device is reachable from DataLink's container or pod, and that the endpoint in the AID is right. After three failed reads, DataLink waits up to 30 s before it tries the device again.
 * A missing credential, or a credential for another origin: the binding in `credentials` must match the AID submodel ID, the interface, the scheme name and the origin of the endpoint.
+* A timeout of an SNMP agent: the agent drops a request with a community or version it does not take, without an answer, so a wrong community shows as a timeout, not as a refusal. Check the `key` of the credential binding, the `snmpv_version` and the agent's port, 161 by default. With only `nosec`, DataLink sends the community `public`.
 * An MQTT topic without messages: DataLink waits for the next message. Retained messages arrive at once.
 * An untrusted OPC UA certificate: put the server's certificate or its CA in `opcua.trust`. The certificate must name the host in the endpoint URL.
 * A value that does not decode: check the property's type and content type. Text that is no JSON, such as `on`, needs the content type `text/plain`.
@@ -78,7 +79,8 @@ With `failing`, the error names the transformation or the sink:
 * The time limit of `lua.timeout`, 100 ms by default.
 * A value that does not fit the sink's value type, such as a fraction for an `xs:int` sink. Round in the transformation, or change the value type.
 * A write the AAS server refused with 401 or 403: DataLink's identity needs write access to the sink. See [Security](./security.md#aas-servers).
-* A device write with the result `refused`: the status has the device's answer. Check the value against the property's type and limits, and the device's access rights for DataLink's credentials. The same value is not sent again unless the mapping writes in order.
+* A device write with the result `refused`: the status has the device's answer. Check the value against the property's type and limits, and the device's access rights for DataLink's credentials. An SNMP `notWritable` or `noAccess` often means the community may only read. The same value is not sent again unless the mapping writes in order.
+* A device write to an SNMP agent that `failed` without an answer: as for reads, the agent drops a request with a community or version it does not take. Check the `key` bound to the scheme of the writing form. DataLink retries the write until it goes through or a newer value comes.
 * A device write with the result `unknown`: an HTTP `POST` or `PATCH` got no clear answer and is not retried. A mapping that writes in order sends it again with the next evaluation. Check on the device whether it arrived.
 * A device write with the result `loop`: the source element holds a value another mapping wrote, and the mapping's device sinks lead back to that element through other mappings running on the replica. The error names the mapping that wrote the element, the last step of the way back. Follow the chain from there and break it. Reading a device property as the source instead does not break a real loop, and DataLink may then no longer see it. The result can also mean that the source holds what a mapping read from the AID of an asset that this mapping, or a mapping on the way, writes to. For a fan's state and command topic, keep the reported state and the setpoint in separate AAS elements. For a chain without a cycle between two datapoints of one AID, such as a sensor and a fan of one PLC, let the mapping read the sensor's property definition instead of the AAS element.
 
