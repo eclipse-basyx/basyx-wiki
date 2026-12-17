@@ -89,7 +89,7 @@ OPC UA writes over a channel without security are allowed. DataLink logs a warni
 
 The asset interfaces app of BaSyx Studio shows this status in the AIMC view, with the role `datalink-viewer`.
 
-`POST /dry-run` takes the values of the mapping's submodel element sources in the request, in `values` by SourceId, reads its device sources once, and answers with the request each sink would send: method and URL, Modbus function and registers, OPC UA node and data type, or MQTT topic, QoS and retain, with the payload. In order, a refused sink ends the sequence, and the sinks after it show no request. It writes nothing, but for an OPC UA sink it connects to the server with the bound credentials to read the node's data type. The admin API has no endpoint that writes to a device.
+`POST /dry-run` takes the values of the mapping's submodel element sources in the request, in `values` by SourceId, reads its device sources once, and answers with the request each sink would send: method and URL, Modbus function and registers, OPC UA node and data type, or MQTT topic, QoS and retain, with the payload. In order, a refused sink ends the sequence, and the sinks after it show no request. A device the dry run could not reach does not end it, since DataLink retries such a write. It writes nothing, but for an OPC UA sink it connects to the server with the bound credentials to read the node's data type. The admin API has no endpoint that writes to a device.
 
 Each write is logged at info level with the mapping, the sink, the target, the value (cut to 1 KiB), the result and the event or source that caused it, and counted in `datalink_device_writes_total{endpoint,result}` (see [observability](./observability.md)).
 
