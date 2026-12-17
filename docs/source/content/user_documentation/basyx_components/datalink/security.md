@@ -46,6 +46,8 @@ credentials:
     key: { env: SWITCH7_COMMUNITY }
 ```
 
+SNMPv1 and SNMPv2c send the community in clear text with every request, also with each poll. Anyone on the network path can read it. Give mappings that only read a community that may only read.
+
 ## Secrets and Vault
 
 Every secret, device credentials as well as broker passwords, OIDC client secrets and the admin token, comes from an environment variable (`env`), a file (`file`) or a field of a secret in a KV version 2 engine of HashiCorp Vault or OpenBao (`vault`):

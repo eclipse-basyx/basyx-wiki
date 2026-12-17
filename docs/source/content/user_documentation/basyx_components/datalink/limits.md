@@ -23,7 +23,7 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 * A change of a source element while no replica runs the mapping is not written later.
 * Loops are detected within one AIMC, and through the AAS across AIMCs that run on the same replica, also when they pass through other devices on the way. Not detected: loops through devices alone across AIMCs; a collection read by one AIMC that another writes into; overlapping Modbus ranges, or an address that is read and another that is written, such as a state and a command topic, when the loop does not pass through the AAS or the two are in different AIDs; loops across replicas, also through the AAS, so a loop between two AIMCs that one replica holds back can run once the AIMCs are on different replicas (see [scaling](./scaling.md#how-replicas-share-the-work)); and loops through the physics of the plant.
 * DataLink reads an OPC UA node's data type for writes once and keeps it until it restarts. If the type changes on the server, writes are refused with `Bad_TypeMismatch` until then. DataLink also keeps an SNMP object's type until it restarts. If the type changes on the agent, the agent refuses the writes, such as with `wrongType`.
-* SNMP writes set INTEGER, Gauge32, TimeTicks, Unsigned32 and OCTET STRING objects only. SNMPv1 and SNMPv2c send the community in clear text.
+* SNMP writes set INTEGER, Gauge32, TimeTicks, Unsigned32 and OCTET STRING objects only.
 
 ## Protocols and Submodels
 
@@ -32,7 +32,7 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 * MQTT devices over TLS or WebSocket are not supported.
 * HTTP forms with `htv_headers` are not supported.
 * Modbus RTU is not supported.
-* SNMP: only SNMPv1 and SNMPv2c, no SNMPv3, and no traps. DataLink polls with `GET`. SNMP properties have no booleans and no nested properties. An OCTET STRING is read only as text, so binary values, such as a MAC address, can not be read.
+* SNMP: only SNMPv1 and SNMPv2c, no SNMPv3, and no traps. Both send the community in clear text with every read and write. DataLink polls with `GET`. SNMP properties have no booleans and no nested properties. An OCTET STRING is read only as text, so binary values, such as a MAC address, can not be read.
 * OPC UA: no namespace URIs (`nsu=`) in node IDs, no `uav_browsePath` without an `id`, no nested properties, and no certificate or issued token logins.
 * Only AID 1.2 and AIMC 2.0. AID 1.0 and 1.1 and AIMC 1.0 are not supported.
 * AAS sinks must be `Property` elements. Device sinks are AID property definitions.
