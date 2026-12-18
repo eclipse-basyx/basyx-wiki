@@ -61,7 +61,7 @@ With `metrics.listen` set, such as `:9090`, DataLink serves Prometheus metrics a
 | `datalink_connections{protocol}` | open MQTT, Modbus and OPC UA connections |
 | `datalink_event_lag_seconds` | from a change in BaSyx Go until DataLink takes the event |
 
-The metrics name device origins but no values. The endpoint needs no token.
+The metrics name device origins but no values. An IO-Link master is named as in the AID's `base`, such as `iolink.http://master-3.plant.example.com`, not by its `http` origin. The endpoint needs no token.
 
 ## Traces
 

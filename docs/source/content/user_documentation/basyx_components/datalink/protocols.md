@@ -1,6 +1,6 @@
 # Protocols
 
-DataLink reads device sources over HTTP, MQTT, Modbus TCP, OPC UA and SNMP. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink can also write to properties of these bindings; [writing to assets](./writing.md) describes the forms it needs.
+DataLink reads device sources over HTTP, MQTT, Modbus TCP, OPC UA, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink can also write to properties of these bindings; [writing to assets](./writing.md) describes the forms it needs.
 
 | Binding | How DataLink reads |
 |---|---|
@@ -9,6 +9,7 @@ DataLink reads device sources over HTTP, MQTT, Modbus TCP, OPC UA and SNMP. The 
 | Modbus TCP | polled |
 | OPC UA | subscribed if the property is `observable`, else polled |
 | SNMP | polled with `GET`; traps are not supported |
+| IO-Link | polled through the REST API of the IO-Link master |
 | AAS source | polled with `GET .../$value`; in a mapping that writes to devices, read on update events instead |
 
 ## Polling
@@ -17,7 +18,7 @@ The interval of a polled source is its `PollingInterval` in the AIMC, else the m
 
 Sources with the same request (endpoint, form and credential) and the same interval share one request per tick, also across mappings. Each source takes its own value from the answer, such as another key of the same JSON response.
 
-After three polled reads in a row that did not reach an HTTP origin, an OPC UA endpoint or an SNMP agent, such as a refused connection or a timeout, its reads fail at once for a backoff from 1 s to 30 s, instead of each waiting for a timeout. An answer of the device, such as an HTTP 404, a bad status of a node or an error status of an agent, does not count. A Modbus device backs off from the first failure.
+After three polled reads in a row that did not reach an HTTP origin, an IO-Link master, an OPC UA endpoint or an SNMP agent, such as a refused connection or a timeout, its reads fail at once for a backoff from 1 s to 30 s, instead of each waiting for a timeout. An answer of the device, such as an HTTP 404, a bad status of a node or an error status of an agent, does not count. A Modbus device backs off from the first failure.
 
 ## Decoding Values
 
@@ -86,6 +87,32 @@ A property of type `integer`, `number` or `string` can be read, or one without a
 The community string comes from DataLink's configuration, never from the AID. The interface uses a `psk` scheme, and the community is the `key` of its [credential binding](./security.md#device-credentials), not the scheme's `identity`, which would put it in the AID. With only `nosec`, DataLink sends `public`, the common read-only community. Any other scheme, or two `psk` schemes, make the mapping invalid. A form with its own `security` gives that object its own community, as AID 1.2 suggests for subtrees.
 
 Each request goes over a UDP socket of its own, which the allowlist checks like a connection. Answers from any other address than the agent's are dropped. DataLink waits 5 s for the answer and does not resend. The backoff after three failed reads (see [Polling](#polling)) is kept per agent, version and community, since an agent drops, without an answer, a request with a version or community it does not take.
+
+## IO-Link
+
+DataLink reaches an IO-Link device through the REST API of its IO-Link master (JSON Integration for IO-Link). The `base` is `iolink.http` or `iolink.https` with the master's host, such as `iolink.http://master-3.plant.example.com`. DataLink sends the requests over `http` or `https` to that host, so the allowlist needs the master's host with port 80 or 443, or the port in `base`, and the [credential bindings](./security.md#device-credentials) and `devices.writes.allow` name the master as an `http://` or `https://` origin. Security is `nosec` or `basic`, as for HTTP. IO-Link over PROFINET (`iolink.profinet`) makes the mapping invalid.
+
+The `href` names a device, as in the AID's example `/iolink/v1/devices/Motor_1`, or a parameter of one, `/iolink/v1/devices/{alias}/parameters/{index or name}`, optionally with `/subindices/{subindex}`. An `href` may also end in `/processdata`, `/processdata/value` or `/processdata/getdata/value` after a device, or in `/value` after a parameter; DataLink sets the path for a read or a write itself. The path before `/devices` is kept, so a master with version 2 of the API, under `/iolink/v2`, works too. An absolute `href` must have the scheme and host of `base`, such as `iolink.http://master-3.plant.example.com/iolink/v1/devices/master1port2`. A query or fragment makes the mapping invalid, since DataLink sets the query itself.
+
+A source of a device reads its input process data with `GET .../processdata/getdata/value`, and a source of a parameter reads `GET .../value`, both with the query `format=byteArray`. [Writing to assets](./writing.md) describes the sinks. `iolv_method` is `GET` for a source, or not set. `iolv_accessRights` must be `R`, `RO` or `RW` for a source, without case, so an IODD's `ro` and `rw` work too. Without it, a property counts as `R`, as in AID 1.2. `iolv_referenceToCondition` makes the mapping invalid, since AID does not say how a condition is checked.
+
+The master answers with the bytes as an array of numbers: `{"value":[...]}` for a parameter and `{"iolink":{"valid":true,"value":[...]}}` for process data, also under `getData` or with the key `ioLink`, as in version 1.0.0 of the API's schema. Process data that the device marks as not valid is an error of the source.
+
+`iolv_type` says how the datapoint is encoded, and DataLink needs it. DataLink takes these types, without case:
+
+* `boolean` and `BooleanT`,
+* `uint8` to `uint64` and `UInteger8` to `UInteger64`, `int8` to `int64` and `Integer8` to `Integer64`,
+* `UIntegerT` and `IntegerT`, with an `iolv_bitLength`, or an `iolv_byteLength` of at most 8,
+* `float32` and `Float32T`,
+* `string` and `StringT`, as UTF-8 without trailing NULs.
+
+Numbers are big-endian, as in IO-Link. `iolv_byteOffset` and `iolv_byteLength` select bytes, counted from the first byte of the payload. Without `iolv_byteLength`, a field takes the size of its type, else the rest of the payload, so an `iolv_byteOffset` needs an `iolv_byteLength` unless the type has a fixed size or is a string. `BooleanT`, `UIntegerT` and `IntegerT` have no fixed size. `iolv_bitOffset` and `iolv_bitLength` then select bits of those bytes, read as one big-endian number, with bit 0 its least significant bit, as an IODD counts them. Bits can be taken of booleans and integers, at most 64. A boolean with bit terms is one bit; without them, it is `true` if any bit of its bytes is set. A `float32` becomes the shortest decimal of the float32, and integers are exact up to 2^53 - 1.
+
+`iolv_enumeratedValues` turns an integer into the text of its `iolv_decodedPayload`. The AID template has the value types of `iolv_encodedPayload` and `iolv_decodedPayload` the other way round, so DataLink reads the encoded payload as a decimal number, such as `10`, or a hexadecimal one, such as `0x0A`. A number or a text that appears twice makes the mapping invalid. A value that is not in the list is an error of the source, and a sink refuses a text that is not in it.
+
+The property's `type` must fit what the datapoint decodes to: `number` or `integer` for numbers, `boolean` for booleans, and `string` for strings and enumerated values, or no `type`. Any other, or bits that do not fit their bytes, make the mapping invalid.
+
+A property with `iolv_type` `complex` is read through its nested properties. Each nested property takes its place in the payload from the entry of the form's `iolv_payloadMapping` whose `iolv_referenceToProperty` refers to it, with the terms above. The reference is compared from the top-level property on, since the AID's own example points to the PROFINET interface there. A nested property without an entry makes the mapping invalid, and so does a mapping that uses the `complex` property itself as a source. [Scenarios](./scenarios.md#read-an-io-link-device) has an example.
 
 ## AAS Sources
 
