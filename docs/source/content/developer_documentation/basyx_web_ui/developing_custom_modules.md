@@ -125,6 +125,7 @@ defineOptions({
   supportedInfrastructureTemplates: ['full', 'mono-repo'],
   needsInfrastructureEndpoints: ['AASRepo', 'SubmodelRepo'],
   needsEnvVariables: ['SINGLE_AAS_REDIRECT', 'SINGLE_SM_REDIRECT'],
+  needsModules: ['CompanyLookup'],
   needsAuthentication: false,
   preserveRouteQuery: false,
 });
@@ -144,6 +145,7 @@ defineOptions({
 | `supportedInfrastructureTemplates` | Only visible for a selected infrastructure whose template is included in this string array. Supported values are `full`, `identifiable`, `mono-repo`, `mono-all`, and `catena-x`. `[]` makes the module visible for all infrastructure templates. (default: `[]`) |
 | `needsInfrastructureEndpoints` | Only visible if every specified endpoint is configured and active for the selected infrastructure. Supported values are `AASDiscovery`, `AASRegistry`, `SubmodelRegistry`, `AASRepo`, `SubmodelRepo`, `ConceptDescriptionRepo`, and `CompanyLookup`. `[]` makes the module visible regardless of which endpoints are configured. (default: `[]`) |
 | `needsEnvVariables` | Only visible if every specified, supported environment value is considered set. Use names without the `VITE_` prefix. String values must be non-empty and must not contain an unresolved placeholder; boolean flags count as set regardless of whether their value is `true` or `false`. Unknown names make the module invisible. `[]` makes the module visible regardless of environment values. (default: `[]`) |
+| `needsModules` | Only visible if every specified module exists, e.g. because the module redirects to it. Use the module names, i.e. the names of the module files or directories. Only the existence counts, not whether the other module is available in the current state. If one of these modules is removed, this module is hidden as well. `[]` makes the module visible regardless of other modules. (default: `[]`) |
 | `needsAuthentication` | Only visible and accessible by route when authentication credentials are available for the selected infrastructure (default: `false`) |
 | `preserveRouteQuery` | Preserve `aas`/`path` query parameters in the route (default: `false`) |
 
@@ -221,6 +223,7 @@ Modules are sorted alphabetically by name and their visibility depends on:
 * selected infrastructure template (`supportedInfrastructureTemplates`)
 * configured infrastructure endpoints (`needsInfrastructureEndpoints`)
 * configured ENV variables (`needsEnvVariables`)
+* existing modules it relies on (`needsModules`)
 * available authentication credentials (`needsAuthentication`)
 
 ## Mobile vs Desktop Modules
@@ -363,6 +366,19 @@ Accessing the Infrastructure Store directly from modules should be avoided unles
 Some modules (e.g. import/export workflows) may intentionally interact with multiple infrastructures, but this should be done explicitly and with care.
 ```
 
+## Removing a Module
+
+A module can be removed without changing any other file. The router finds modules at build time, so deleting a module also removes its route and its entry in the main menu.
+
+To remove a module, delete:
+
+* its directory, e.g. `src/pages/modules/MyModule/`, and its test directory, e.g. `tests/pages/modules/MyModule/`
+* for a single-file module: `src/pages/modules/MyModule.vue`, its route manifest `src/pages/modules/MyModule.routes.ts` if there is one, and its test `tests/pages/modules/MyModule.test.ts`
+
+To keep modules removable, the ESLint rule `basyx/no-cross-module-imports` allows imports from a module only within that module and its tests in `tests/pages/modules/<ModuleName>/`. The rule also catches relative imports between neighbouring modules. Code that several modules share or that the core uses belongs outside `src/pages/modules/`, e.g. in `src/components/` or `src/composables/`.
+
+If a module relies on another module, e.g. to redirect to it, declare that module in `needsModules`. The module is then hidden as soon as the other module is removed. Before you navigate to another module, check that its route exists, e.g. with `router.hasRoute('CompanyLookup')`, and navigate by route name instead of a hard-coded path.
+
 ## Testing Modules
 
 There is currently no strict testing requirement for modules.
@@ -372,6 +388,7 @@ Recommended approach:
 * Move complex logic into composables or utils
 * Test those units as described in [Testing & Quality Assurance](testing.md)
 * Use manual testing for UI-heavy workflows
+* Put the tests of a module in `tests/pages/modules/<ModuleName>/`, so they can be deleted together with the module
 
 ## Existing Modules as Reference
 
