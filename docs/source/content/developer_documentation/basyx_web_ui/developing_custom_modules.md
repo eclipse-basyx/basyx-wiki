@@ -368,7 +368,7 @@ Some modules (e.g. import/export workflows) may intentionally interact with mult
 
 ## Removing a Module
 
-A module can be removed without changing any other file. The router finds modules at build time, so deleting a module also removes its route and its entry in the main menu.
+A module can be removed without changing any other file. The router finds modules at build time, so deleting a module also removes its route and its entry in the Modules menu.
 
 To remove a module, delete:
 
