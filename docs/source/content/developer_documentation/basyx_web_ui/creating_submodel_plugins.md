@@ -369,7 +369,7 @@ Component testing is currently not a major focus in this repository.
 If you still want to test your plugin:
 
 * Focus on deterministic transformation logic (move into utils/composables)
-* Add unit tests under `src/tests/` as described in:
+* Add unit tests under `tests/` as described in:
   * [Testing & Quality Assurance](testing.md)
 
 ## Troubleshooting
