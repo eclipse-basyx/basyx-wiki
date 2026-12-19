@@ -48,23 +48,30 @@ Coverage output directory:
 
 ## Test Location and Naming
 
-Tests are located under:
+Tests are located in `aas-web-ui/tests/`, next to `src/`. Its folders mirror the structure of `src/`, e.g.:
 
 ```
-src/tests/
-  utils/
+tests/
+  components/
   composables/
+  pages/
+  store/
+  utils/
 ```
 
 Conventions:
 
 * Tests are named after the file they test
-* File naming uses the `<file-name>.tests.ts` suffix
+* File naming uses the `<file-name>.test.ts` suffix
 
 Example:
 
 ```
-src/tests/utils/IDUtils.tests.ts
+tests/utils/EncodeDecodeUtils.test.ts   ← tests src/utils/EncodeDecodeUtils.ts
+```
+
+```{note}
+Vitest runs every `*.test.ts` file. Some modules, e.g. ABAC, keep their tests next to their code in `src/pages/modules/`.
 ```
 
 ## Running Tests
@@ -175,7 +182,7 @@ The project uses `@/` alias imports. If a test fails due to module resolution is
 ## Summary
 
 * Unit tests are run via Vitest (jsdom)
-* Tests live in `src/tests/`
+* Tests live in `tests/`
 * Utilities must be tested
 * Composable tests are encouraged for non-trivial logic
 * No E2E or visual regression setup exists yet
