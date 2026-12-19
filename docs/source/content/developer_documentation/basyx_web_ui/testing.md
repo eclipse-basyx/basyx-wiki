@@ -1,28 +1,6 @@
 # Testing & Quality Assurance
 
-This section describes how testing is set up in the **BaSyx AAS Web UI**, how to run tests locally, and what is expected from contributors when adding or changing code.
-
-The Web UI is a frontend application, so the project currently focuses on **high-value unit tests** (especially for utilities). Broader testing (components, stores, E2E) may be expanded over time.
-
-## Testing Philosophy
-
-What is tested today
-
-* **Utilities** (`utils`): tests are considered mandatory
-* **Composables**: tests are encouraged when logic is non-trivial
-
-Many composables contain AAS-related logic. Over time, parts of this logic may move into the BaSyx TypeScript SDK, which follows a more strict, SDK-style testing approach.
-
-What is not set up (yet)
-
-* End-to-end tests (E2E)
-* Visual regression tests
-* System tests against real BaSyx infrastructures
-* A dedicated test strategy for stores and UI components
-
-```{note}
-The current test focus reflects a pragmatic tradeoff: this repository is a UI application (not an SDK), and the most critical correctness risks are concentrated in reusable utility logic.
-```
+Run the following commands from `aas-web-ui/`. Vitest covers utilities, composables, stores and Vue components. Playwright exercises browser workflows against a local build or a Docker container.
 
 ## Tooling
 
@@ -32,6 +10,7 @@ The project uses:
 * **@vue/test-utils** for Vue-related test utilities (as needed)
 * **@vitest/ui** for interactive test runs
 * **@vitest/coverage-istanbul** for coverage reports
+* **Playwright** for browser tests, configured in `playwright.config.ts`
 
 The Vitest configuration is defined in `vitest.config.mts` and reuses the Vite configuration.
 
@@ -48,42 +27,27 @@ Coverage output directory:
 
 ## Test Location and Naming
 
-Tests are located under:
+Most tests live in `tests/`, next to `src/`. Unit tests use the `.test.ts` suffix. For example, `tests/utils/EncodeDecodeUtils.test.ts` tests `src/utils/EncodeDecodeUtils.ts`. Vitest also discovers colocated tests, such as those in `src/pages/modules/ABAC/`.
 
-```
-src/tests/
-  utils/
-  composables/
-```
-
-Conventions:
-
-* Tests are named after the file they test
-* File naming uses the `<file-name>.tests.ts` suffix
-
-Example:
-
-```
-src/tests/utils/IDUtils.tests.ts
-```
+Keep shared browser tests in `tests/integration/`. Put module-specific unit and browser tests in `tests/pages/modules/<ModuleName>/` so they disappear with the module when you [remove it](developing_custom_modules.md#removing-a-module). Playwright discovers `*.pw.ts` files under `tests/`.
 
 ## Running Tests
 
 From the `aas-web-ui/` directory:
 
-### Run all tests
+### Run unit tests
 
 ```bash
 pnpm test
 ```
 
-### Run tests once (non-interactive)
+### Run unit tests once (non-interactive)
 
 ```bash
 pnpm test:run
 ```
 
-This is the CI-safe variant — equivalent to `vitest run`. It executes all tests once and exits without entering watch mode.
+This runs `vitest run` once and exits.
 
 ### Run tests in watch mode
 
@@ -107,20 +71,20 @@ This generates coverage reports in:
 
 * `coverage/` (HTML, JSON, and text)
 
+### Run browser tests
+
+Install Chromium once, then run the core Playwright suite.
+
+```bash
+pnpm exec playwright install chromium
+pnpm test:integration
+```
+
+By default, the suite builds the UI and starts a Vite preview server. To run a single file, append its name, for example `pnpm test:integration runtime-config.pw.ts`.
+
 ## CI and Build Integration
 
-Tests are executed as part of the production build checks:
-
-* `prebuild` runs
-  * `pnpm lint:check`
-  * `pnpm test:run`
-  * `vue-tsc --noEmit`
-
-No minimum coverage threshold is enforced in CI at the moment.
-
-```{note}
-Coverage is currently collected for local insight rather than as a strict quality gate.
-```
+`pnpm build` runs `pnpm lint:check`, `pnpm test:run` and `pnpm type-check` before building the UI. CI runs Playwright separately against the preview server, the Docker image and the TimeSeries and feature control examples.
 
 ## Writing Tests
 
@@ -161,8 +125,6 @@ Unit tests must not depend on:
 * External infrastructures
 * Live authentication flows
 
-At the moment, backend access is not a primary testing focus in this repository. As backend communication is increasingly handled by the BaSyx TypeScript SDK, testing of API behavior will primarily happen at the SDK level.
-
 ## Common Pitfalls
 
 ### Alias Imports
@@ -171,12 +133,3 @@ The project uses `@/` alias imports. If a test fails due to module resolution is
 
 * The test is executed via the standard scripts (`pnpm test`, `pnpm test:watch`, etc.)
 * The Vite/Vitest configuration is used (do not run Vitest with custom flags that bypass config)
-
-## Summary
-
-* Unit tests are run via Vitest (jsdom)
-* Tests live in `src/tests/`
-* Utilities must be tested
-* Composable tests are encouraged for non-trivial logic
-* No E2E or visual regression setup exists yet
-* Coverage reports are generated locally but not enforced in CI
