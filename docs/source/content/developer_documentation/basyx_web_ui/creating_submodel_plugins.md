@@ -295,7 +295,7 @@ This minimal example demonstrates:
 </template>
 ```
 
-```ts
+```html
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
 import { useReferableUtils } from '@/composables/AAS/ReferableUtils';
@@ -362,15 +362,9 @@ If your plugin offers editing capabilities, it must respect the global feature f
 
 Check this via the Environment Store and hide/disable editing actions otherwise.
 
-## Testing Plugins (Optional)
+## Testing Plugins
 
-Component testing is currently not a major focus in this repository.
-
-If you still want to test your plugin:
-
-* Focus on deterministic transformation logic (move into utils/composables)
-* Add unit tests under `tests/` as described in:
-  * [Testing & Quality Assurance](testing.md)
+Test transformation logic in utilities or composables. Put component tests for Submodel plugins in `tests/components/Plugins/Submodels/`. See [Testing & Quality Assurance](testing.md) for the test commands.
 
 ## Troubleshooting
 

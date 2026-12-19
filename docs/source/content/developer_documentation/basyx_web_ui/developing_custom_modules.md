@@ -64,39 +64,28 @@ src/pages/modules/PcfProcess/
   └── utils/
 ```
 
-A backward-compatible alternative keeps the entry file outside the directory:
+A top-level entry can also have a directory for its components. Place the optional route manifest next to the entry file.
 
 ```
-src/pages/modules/PcfProcess.vue
-src/pages/modules/PcfProcess/
-  ├── PcfProcess.routes.ts   ← optional nested route manifest
-  ├── components/
-  ├── composables/
-  ├── stores/
-  └── utils/
+src/pages/modules/
+  ├── MyModule.vue
+  ├── MyModule.routes.ts
+  └── MyModule/
+      └── components/
 ```
 
-Best practices:
-
-* Prefer the `index.vue` convention for new modules
-* The directory name and top-level `.vue` file should match (when using the legacy layout)
-* The top-level file acts as the module entry point
-* Internal views/components are imported from the module directory
+Use one entry per module. Prefer `MyModule/index.vue` for new modules with multiple files.
 
 ## Automatic Route Generation
 
-Module routes are generated dynamically at startup. The router scans for both top-level `.vue` files and `index.vue` files inside module directories:
+At build time, Vite finds the entries listed in `src/utils/ModuleFiles.ts` with these patterns.
 
 ```ts
 const moduleFileRecords = import.meta.glob('@/pages/modules/*.vue');
+const moduleFolderIndexFileRecords = import.meta.glob('@/pages/modules/*/index.vue');
 ```
 
-For each discovered module:
-
-* The file or directory name becomes the route name and base path
-* The component is lazy-loaded
-* Route metadata is derived from `defineOptions`
-* If a route manifest exists (`routes.ts` or `.routes.ts`), its child routes are registered automatically
+At startup, the router loads each entry to read its `defineOptions` metadata. It uses the file or directory name as the route name and lowercases it for the URL. If a route manifest exists, the router registers its child routes too.
 
 Example generated route:
 
@@ -145,14 +134,14 @@ defineOptions({
 | `supportedInfrastructureTemplates` | Only visible for a selected infrastructure whose template is included in this string array. Supported values are `full`, `identifiable`, `mono-repo`, `mono-all`, and `catena-x`. `[]` makes the module visible for all infrastructure templates. (default: `[]`) |
 | `needsInfrastructureEndpoints` | Only visible if every specified endpoint is configured and active for the selected infrastructure. Supported values are `AASDiscovery`, `AASRegistry`, `SubmodelRegistry`, `AASRepo`, `SubmodelRepo`, `ConceptDescriptionRepo`, and `CompanyLookup`. `[]` makes the module visible regardless of which endpoints are configured. (default: `[]`) |
 | `needsEnvVariables` | Only visible if every specified, supported environment value is considered set. Use names without the `VITE_` prefix. String values must be non-empty and must not contain an unresolved placeholder; boolean flags count as set regardless of whether their value is `true` or `false`. Unknown names make the module invisible. `[]` makes the module visible regardless of environment values. (default: `[]`) |
-| `needsModules` | Only visible if every specified module exists, e.g. because the module redirects to it. Use the module names, i.e. the names of the module files or directories. Only the existence counts, not whether the other module is available in the current state. If one of these modules is removed, this module is hidden as well. `[]` makes the module visible regardless of other modules. (default: `[]`) |
+| `needsModules` | All listed module routes must exist. Use case-sensitive names such as `CompanyLookup`. The current visibility and availability of those routes do not affect this check. Defaults to `[]`. |
 | `needsAuthentication` | Only visible and accessible by route when authentication credentials are available for the selected infrastructure (default: `false`) |
 | `preserveRouteQuery` | Preserve `aas`/`path` query parameters in the route (default: `false`) |
 
 ```{note}
 If `isOnlyVisibleWithSelectedAas` or `isOnlyVisibleWithSelectedNode` is set, `preserveRouteQuery` is enabled automatically.
 
-Visibility requirements declared by a module are also inherited by its child routes.
+Child routes inherit `needsModules`. When a required module is missing, the dependent module disappears from the menu. Opening its URL or selecting it as the start page falls back to the AAS Viewer.
 
 `needsAuthentication` checks whether requests can use credentials for the selected infrastructure's active authentication mode. Basic Authentication requires configured credentials, Bearer Token requires a non-empty static token, and OAuth2 requires an access token that has not been invalidated. If credentials are unavailable, direct navigation and a configured start route fall back to the AAS Viewer.
 
@@ -163,11 +152,11 @@ This is a client-side UI guard and does not replace authentication or authorizat
 
 Modules can also define their own hotkeys. Hotkeys are a way to provide keyboard shortcuts for actions within the module.
 
-In order to define hotkeys for a module, it is recommended to create a second `<script>` block (without `setup`) in the module's main Vue file. This block should import and use the type `PageShortcutDefinitions` from the `useRouteShortcuts` composable.
+The shortcut loader looks for a top-level `MyModule.vue` entry. In that file, create a second `<script>` block (without `setup`) in the module's main Vue file. This block should import and use the type `PageShortcutDefinitions` from the `useRouteShortcuts` composable.
 
 The following example showcases how to define a hotkey that clears an asset ID input field when the user presses `Cmd+Shift+Backspace`:
 
-```ts
+```html
 <script lang="ts">
     import type { PageShortcutDefinitions } from '@/composables/Shortcuts/useRouteShortcuts';
 
@@ -208,7 +197,7 @@ The main menu contains three tabs:
 
 All registered modules that meet their visibility requirements appear in the Modules tab.
 
-```{figure} images/module_menu.png
+```{figure} ../../user_documentation/basyx_components/web_ui/features/images/modules/module_menu.png
 ---
 name: module_menu
 ---
@@ -368,27 +357,25 @@ Some modules (e.g. import/export workflows) may intentionally interact with mult
 
 ## Removing a Module
 
-A module can be removed without changing any other file. The router finds modules at build time, so deleting a module also removes its route and its entry in the Modules menu.
+For a module named `MyModule`, delete the following files and directories if present.
 
-To remove a module, delete:
+1. Remove `src/pages/modules/MyModule/` and `tests/pages/modules/MyModule/`.
+2. For a top-level entry, also remove `src/pages/modules/MyModule.vue`, its sibling `MyModule.routes.ts` and the matching test `tests/pages/modules/MyModule.test.ts`.
+3. Run `pnpm build` and `pnpm test:integration` from `aas-web-ui/`. The rebuilt UI omits the module's routes and menu entry.
 
-* its directory, e.g. `src/pages/modules/MyModule/`, and its test directory, e.g. `tests/pages/modules/MyModule/`
-* for a single-file module: `src/pages/modules/MyModule.vue`, its route manifest `src/pages/modules/MyModule.routes.ts` if there is one, and its test `tests/pages/modules/MyModule.test.ts`
+The ESLint rule `basyx/no-cross-module-imports` checks relative paths and `@/` aliases in imports, re-exports and dynamic imports with static paths. Only the module and its tests may import the module's code. Put shared code in `src/components/` or `src/composables/`.
 
-To keep modules removable, the ESLint rule `basyx/no-cross-module-imports` allows imports from a module only within that module and its tests in `tests/pages/modules/<ModuleName>/`. The rule also catches relative imports between neighbouring modules. Code that several modules share or that the core uses belongs outside `src/pages/modules/`, e.g. in `src/components/` or `src/composables/`.
+### Linking to another module
 
-If a module relies on another module, e.g. to redirect to it, declare that module in `needsModules`. The module is then hidden as soon as the other module is removed. Before you navigate to another module, check that its route exists, e.g. with `router.hasRoute('CompanyLookup')`, and navigate by route name instead of a hard-coded path.
+If a module requires another module, list it in `needsModules`. For example, `CompanyDescriptorViewer` requires `CompanyLookup` for its redirect. Removing `CompanyLookup` also hides the **Company Data** menu entry.
+
+For an optional link, use `getModuleRouteLocation` from `useModuleHandling()`. It returns `undefined` when the target is missing or unavailable in the current state. For a redirect that only requires the route to exist, check `router.hasRoute('CompanyLookup')` and navigate by route name.
 
 ## Testing Modules
 
-There is currently no strict testing requirement for modules.
+Keep module-specific unit tests (`*.test.ts`) and Playwright tests (`*.pw.ts`) in `tests/pages/modules/<ModuleName>/`. This lets you remove them together. A flat test such as `tests/pages/modules/ModuleCheck.test.ts` may import the matching top-level entry or manifest.
 
-Recommended approach:
-
-* Move complex logic into composables or utils
-* Test those units as described in [Testing & Quality Assurance](testing.md)
-* Use manual testing for UI-heavy workflows
-* Put the tests of a module in `tests/pages/modules/<ModuleName>/`, so they can be deleted together with the module
+Put tests for shared code outside the module test directory. See [Testing & Quality Assurance](testing.md) for the test commands.
 
 ## Existing Modules as Reference
 
