@@ -139,7 +139,7 @@ Check the address in the PLC project first. On S7-1200 and S7-1500, the PLC must
 | `number` | `REAL`, `LREAL` | 4 or 8 bytes |
 | `string` | `STRING` | Two header bytes followed by the declared number of ASCII bytes |
 
-The PLC determines which addresses are accessible. `BYTE`, `WORD` and `DWORD` are unsigned. The offset of a `STRING` points to its capacity byte. The next byte holds the current length. For a setpoint, see [S7 writes](./writing.md#siemens-s7-setpoint).
+The PLC determines which addresses are accessible. If a STRING exceeds the negotiated request size, DataLink refuses the read instead of combining separate readings. `BYTE`, `WORD` and `DWORD` are unsigned. The offset of a `STRING` points to its capacity byte. The next byte holds the current length. For a setpoint, see [S7 writes](./writing.md#siemens-s7-setpoint).
 
 ## BACnet over IP
 
