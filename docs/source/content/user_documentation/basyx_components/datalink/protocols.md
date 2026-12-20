@@ -152,6 +152,8 @@ Use builds of [DataLink](https://github.com/eclipse-basyx/basyx-datalink/issues/
 
 Integers must fit the device type and stay within −9007199254740991 to 9007199254740991. Use one scalar per property. Tag paths support controller and program scope, members and individual array elements with up to three indices per member. Use decimal indices without leading zeros. Each name starts with a letter or underscore and has up to 40 ASCII letters, digits or underscores. The whole path can have up to 120 characters.
 
+A Logix controller packs BOOL arrays into 32-bit words. You cannot address their individual bits as BOOL properties. Use a scalar BOOL tag or a Boolean member of a structure instead.
+
 ## Siemens S7
 
 Use builds of [DataLink](https://github.com/eclipse-basyx/basyx-datalink/issues/46) and [Studio](https://github.com/eclipse-basyx/basyx-studio/issues/359) that include Siemens S7. DataLink 0.2.0 predates this extension. BaSyx adds the supplemental semantic ID `https://eclipse.dev/basyx/datalink/s7` to an AID 1.2 interface.

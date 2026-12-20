@@ -54,7 +54,7 @@ For the [temperature example](./protocols.md#ethernetip), create a separate `Set
 
 Run a dry run with 26.5. For slot 0 the target should be `enip://plc.example.org:44818/1/0/tag/setpoint`. Check the route, CIP type and value before changing the source. For a writable CIP attribute, use the class, instance and attribute fields in place of the tag. Set Attribute Single sends raw bytes, so verify the type against the device manual before enabling writes.
 
-Loop and duplicate checks use the host, port, route and either the case-insensitive tag or the three numeric identifiers. Check for aliases and alternative routes to the same device yourself.
+Loop and duplicate checks use the host, port, route and either the case-insensitive tag or the three numeric identifiers. A bare array name and its first element count as the same target. Check for aliases and alternative routes to the same device yourself.
 
 ### Siemens S7 setpoint
 
