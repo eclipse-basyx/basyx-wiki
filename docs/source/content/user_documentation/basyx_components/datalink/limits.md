@@ -30,6 +30,7 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 
 * Device sources: HTTP, MQTT, Modbus TCP, OPC UA, BACnet/IP, SNMP and IO-Link. No other protocols.
 * An HTTP response or an MQTT message may have at most 1 MiB.
+* [Sparkplug B](./protocols.md#sparkplug-b) supports scalar device metrics and named commands over MQTT. DataLink does not act as a Sparkplug host application.
 * MQTT devices over TLS or WebSocket are not supported.
 * HTTP forms with `htv_headers` are not supported.
 * Modbus RTU is not supported.
