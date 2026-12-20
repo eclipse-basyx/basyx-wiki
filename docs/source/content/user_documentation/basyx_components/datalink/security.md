@@ -46,6 +46,8 @@ credentials:
     key: { env: SWITCH7_COMMUNITY }
 ```
 
+[Siemens S7](./protocols.md#siemens-s7) uses classic S7comm over TCP without authentication or encryption. Limit network access to the PLC and allow only the required host and port. PUT/GET permits remote memory access. Restrict write permissions to specific properties and protect their AID and AIMC from unauthorized changes.
+
 BACnet/IP uses `nosec`. It provides no authentication or encryption. Use it on a trusted network and restrict the allowlist to the required hosts and UDP ports. A device instance is a lookup key. The allowlist and write permission apply to the peer that `devices.bacnet` names.
 
 SNMPv1 and SNMPv2c send the community in clear text with every request, also with each poll. Anyone on the network path can read it. Give mappings that only read a community that may only read. A form's `security` holds for its reads too, so a property whose form names the write community sends it with each poll. To keep it off the polls, describe a writable object twice: one property with `snmpv_pduType` `GetRequestPDU` to read it, and one with `SetRequestPDU` and the write community in its form's `security` to write it.

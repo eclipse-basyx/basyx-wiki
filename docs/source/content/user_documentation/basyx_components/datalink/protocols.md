@@ -1,6 +1,6 @@
 # Protocols
 
-DataLink reads device sources over HTTP, MQTT, Modbus TCP, OPC UA, BACnet/IP, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink can also write to properties of these bindings; [writing to assets](./writing.md) describes the forms it needs.
+DataLink reads device sources over HTTP, MQTT, Modbus TCP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink can also write to properties of these bindings; [writing to assets](./writing.md) describes the forms it needs.
 
 | Binding | How DataLink reads |
 |---|---|
@@ -8,6 +8,7 @@ DataLink reads device sources over HTTP, MQTT, Modbus TCP, OPC UA, BACnet/IP, SN
 | MQTT | subscribed |
 | Modbus TCP | polled |
 | OPC UA | subscribed if the property is `observable`, else polled |
+| [Siemens S7](#siemens-s7) | polled by absolute address |
 | BACnet/IP | polled with `ReadProperty` or subscribed with `SubscribeCOV` |
 | SNMP | polled with `GET`; traps are not supported |
 | IO-Link | polled through the REST API of the IO-Link master |
@@ -19,7 +20,7 @@ The interval of a polled source is its `PollingInterval` in the AIMC, else the m
 
 Sources with the same request (endpoint, form and credential) and the same interval share one request per tick, also across mappings. Each source takes its own value from the answer, such as another key of the same JSON response.
 
-After three polled reads in a row that did not reach an HTTP origin, an IO-Link master, an OPC UA endpoint or an SNMP agent, such as a refused connection or a timeout, its reads fail at once for a backoff from 1 s to 30 s, instead of each waiting for a timeout. An answer of the device, such as an HTTP 404, a bad status of a node or an error status of an agent, does not count. A Modbus device backs off from the first failure.
+After three polled reads in a row that did not reach an HTTP origin, an IO-Link master, an S7 station, an OPC UA endpoint or an SNMP agent, such as a refused connection or a timeout, its reads fail at once for a backoff from 1 s to 30 s, instead of each waiting for a timeout. An answer of the device, such as an HTTP 404, a bad status of a node or an error status of an agent, does not count. A Modbus device backs off from the first failure.
 
 ## Decoding Values
 
@@ -102,6 +103,43 @@ Channel security comes from `uav_channelsec` in the AID:
 * `uav_securityPolicy`: `Basic256Sha256`, `Aes128_Sha256_RsaOaep` or `Aes256_Sha256_RsaPss`. The deprecated `Basic128Rsa15` and `Basic256` are refused.
 
 `uav_authentication` with `uav_userIdentityToken` `anonymous` or `username` sets the login. A user name login needs `SignAndEncrypt`. Certificate and issued token logins are not supported. Without `uav_channelsec`, DataLink connects with security policy None and an anonymous session. The [security](./security.md) page describes the certificates.
+
+## Siemens S7
+
+Use builds of [DataLink](https://github.com/eclipse-basyx/basyx-datalink/issues/46) and [Studio](https://github.com/eclipse-basyx/basyx-studio/issues/359) that include Siemens S7. DataLink 0.2.0 predates this extension. BaSyx adds the supplemental semantic ID `https://eclipse.dev/basyx/datalink/s7` to an AID 1.2 interface.
+
+### Read a temperature
+
+Check the address in the PLC project first. On S7-1200 and S7-1500, the PLC must permit PUT/GET access from remote partners. Use standard, non-optimized DBs for absolute addresses. See the [Siemens PUT/GET instructions](https://docs.tia.siemens.cloud/r/simatic_s7_1200_manual_collection_enus_20/communication/s7-communication/get-and-put-read-and-write-from-a-remote-cpu). Classic S7comm has no authentication or encryption. Only use it on a trusted, isolated network.
+
+1. In DataLink's [allowlist](./security.md), permit the PLC host and TCP port 102, or the port configured on the gateway.
+2. In Studio's Asset Interfaces app, add a **Siemens S7** interface. Use `nosec`, enter `s7://plc.example.org` as the base and supply the rack and slot from the PLC configuration. This example uses rack 0 and slot 1.
+3. Add a property named `RoomTemperature` of type `number`. For DB1.DBD32, choose area `DB`, block 1, byte offset 32 and S7 type `REAL`. Leave out `href`.
+4. Save the AID and select **Read once** to verify the address. In the AIMC, map the property to a numeric AAS property. Choose a polling interval and save.
+
+### Address fields
+
+| Location | AID field | Value |
+|---|---|---|
+| EndpointMetadata | `base` | `s7://host[:port]`, default TCP port 102 |
+| EndpointMetadata | `s7_rack`, `s7_slot` | Rack 0–7 and slot 0–31 |
+| forms | `s7_area` | `DB` data block, `I` inputs, `Q` outputs or `M` markers |
+| forms | `s7_db` | 1–65535, required only for `DB` |
+| forms | `s7_offset` | Byte offset from zero. The entire value must fit in the area. |
+| forms | `s7_type` | One scalar type from the table below |
+| forms | `s7_bit` | 0–7, required only for `BOOL` |
+| forms | `s7_length` | Declared capacity 1–254, required only for `STRING` |
+
+| Property type | S7 type | Size |
+|---|---|---|
+| `boolean` | `BOOL` | One bit, e.g. DB1.DBX4.2 has offset 4 and bit 2 |
+| `integer` or `number` | `SINT`, `USINT`, `BYTE` | 1 byte |
+| `integer` or `number` | `INT`, `UINT`, `WORD` | 2 bytes |
+| `integer` or `number` | `DINT`, `UDINT`, `DWORD` | 4 bytes |
+| `number` | `REAL`, `LREAL` | 4 or 8 bytes |
+| `string` | `STRING` | Two header bytes followed by the declared number of ASCII bytes |
+
+The PLC determines which addresses are accessible. If a STRING exceeds the negotiated request size, DataLink refuses the read instead of combining separate readings. `BYTE`, `WORD` and `DWORD` are unsigned. The offset of a `STRING` points to its capacity byte. The next byte holds the current length. For a setpoint, see [S7 writes](./writing.md#siemens-s7-setpoint).
 
 ## BACnet over IP
 
