@@ -41,6 +41,32 @@ The `base` must be `mqtt` or `tcp`. MQTT over TLS or WebSocket is not supported 
 
 DataLink holds one connection per broker and credential, and subscriptions of all mappings share it. A failed subscription is tried again with a backoff from 1 s to 30 s.
 
+### Sparkplug B
+
+Use builds of DataLink and Studio that include [Sparkplug B support](https://github.com/eclipse-basyx/basyx-datalink/issues/48). The DataLink 0.2.0 image predates this feature.
+
+To read a boiler temperature, add an MQTT interface in Studio with the broker as its base, for example `mqtt://broker.plant.example.com`. Allow that host and port in DataLink's [network allowlist](./configuration.md). Create a top-level property named `RoomTemperature` with these settings.
+
+| Field | Value |
+|---|---|
+| Type | `number` |
+| Topic (`href`) | `spBv1.0/plant/DDATA/edge/boiler` |
+| Operation (`mqv_controlPacket`) | `subscribe` |
+| Content type | `application/vnd.sparkplug.b` |
+| Sparkplug metric name (`sparkplug_metric`) | `Room/Temp` |
+
+The metric name is case-sensitive and can include a slash. Studio stores it as an `xs:string` Property in `forms`. Save the interface, then select the property as a source in the mapping editor. No polling interval is needed.
+
+Give the MQTT client read access to these topics.
+
+* `spBv1.0/plant/DBIRTH/edge/boiler` supplies the initial values and replaces the previous aliases.
+* `spBv1.0/plant/DDATA/edge/boiler` carries updates by name or by the alias from that birth.
+* `spBv1.0/plant/DDEATH/edge/boiler`, `spBv1.0/plant/NDEATH/edge` and `spBv1.0/plant/NBIRTH/edge` invalidate the device's old values. The source reports an error until the device sends another DBIRTH.
+
+A fresh subscription, including *Read once* and *Run with live data*, can miss DBIRTH. DataLink also forgets aliases on disconnect. If the device sends only aliases, arrange for a new birth after the subscriber connects. DataLink sends neither host STATE messages nor rebirth requests.
+
+DataLink reads signed and unsigned integers within its exact numeric range, Float, Double, Boolean, String, Text, UUID and DateTime (epoch milliseconds). It skips historical values and updates to other metrics. Null and unsupported values such as datasets fail the selected source. For setpoints see [writing to assets](./writing.md#sparkplug-b-commands).
+
 ## Modbus TCP
 
 The `base` is `modbus+tcp` or `modbus`, with port 502 by default. The `href` is `/unit/address?quantity=n`, as in the W3C WoT Modbus binding. The address is sent as written.

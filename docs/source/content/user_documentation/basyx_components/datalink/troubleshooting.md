@@ -71,6 +71,7 @@ The state `degraded` means the mapping runs, but a source failed. Its last error
 * A missing credential, or a credential for another origin: the binding in `credentials` must match the AID submodel ID, the interface, the scheme name and the origin of the endpoint.
 * A timeout of an SNMP agent: the agent drops a request with a community or version it does not take, without an answer, so a wrong community shows as a timeout, not as a refusal. Check the `key` of the credential binding, the form's `snmpv_version` or the endpoint's `protocolVersion`, and the agent's port, 161 by default. With only `nosec`, DataLink sends the community `public`.
 * An IO-Link master's answer with process data that is not valid: the device marks its input process data as not valid. Check the device's state at the master.
+* A [Sparkplug B](./protocols.md#sparkplug-b) metric without updates. Check the exact metric name and broker permissions for the device and node topics. Alias-only updates need a DBIRTH seen on this connection. After a device or node death, check that the device has sent a fresh DBIRTH.
 * An MQTT topic without messages: DataLink waits for the next message. Retained messages arrive at once.
 * An untrusted OPC UA certificate: put the server's certificate or its CA in `opcua.trust`. The certificate must name the host in the endpoint URL.
 * A value that does not decode: check the property's type and content type. Text that is no JSON, such as `on`, needs the content type `text/plain`.
