@@ -48,6 +48,8 @@ credentials:
 
 [MTConnect](./protocols.md#mtconnect) uses the HTTP allowlist and credential bindings. For Basic authentication, use HTTPS and bind the credential to the agent origin, such as `https://agent.example.org`, without the device path.
 
+[EtherNet/IP](./protocols.md#ethernetip) uses unencrypted TCP without authentication. Restrict connectivity to trusted hosts and ports. A single gateway can reach multiple slots. Check the slot and the target address before allowing writes.
+
 [Siemens S7](./protocols.md#siemens-s7) uses classic S7comm over TCP without authentication or encryption. Limit network access to the PLC and allow only the required host and port. PUT/GET permits remote memory access. Restrict write permissions to specific properties and protect their AID and AIMC from unauthorized changes.
 
 BACnet/IP uses `nosec`. It provides no authentication or encryption. Use it on a trusted network and restrict the allowlist to the required hosts and UDP ports. A device instance is a lookup key. The allowlist and write permission apply to the peer that `devices.bacnet` names.
