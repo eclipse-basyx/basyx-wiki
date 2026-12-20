@@ -1,10 +1,11 @@
 # Protocols
 
-DataLink reads device sources over HTTP, MQTT, Modbus TCP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink can also write to properties of these bindings; [writing to assets](./writing.md) describes the forms it needs.
+DataLink reads device sources over HTTP, MTConnect, MQTT, Modbus TCP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. MTConnect is read-only. For the other bindings, see [writing to assets](./writing.md).
 
 | Binding | How DataLink reads |
 |---|---|
 | HTTP | polled with `GET` |
+| [MTConnect](#mtconnect) | polled by data item ID in the XML returned by `GET …/current` |
 | MQTT | subscribed |
 | Modbus TCP | polled |
 | OPC UA | subscribed if the property is `observable`, else polled |
@@ -35,6 +36,21 @@ A value that does not decode is an error of the source.
 ## HTTP
 
 The `base` must be `http` or `https`. The form must use `htv_methodName` `GET`, and its `href` must keep the origin of `base`. HTTP redirects are not followed. `htv_headers` is not supported yet, so a form with headers makes the mapping invalid.
+
+## MTConnect
+
+Use builds of [DataLink](https://github.com/eclipse-basyx/basyx-datalink/issues/49) and [Studio](https://github.com/eclipse-basyx/basyx-studio/issues/361) that include MTConnect. DataLink 0.2.0 predates this BaSyx extension to AID 1.2.
+
+### Read a spindle speed
+
+1. Request `https://agent.example.org/OKUMA/probe` on your agent. Find the spindle's actual rotary velocity and copy the data item's `id`. The [reference agent's demo model](https://github.com/mtconnect/cppagent/blob/v2.8.0.7/demo/agent/Devices.xml) uses `LS1speed`. The name `S1speed` and the programmed speed ID `LS1cmd` refer to different fields.
+2. [Allow the agent host and port](./security.md) in DataLink. In Studio's Asset Interfaces app add **MTConnect** and set the base to `https://agent.example.org/OKUMA`. Omit `/OKUMA` to poll the entire agent. Leave off `/current`, queries, fragments and credentials. Choose `nosec` or configure HTTP Basic over HTTPS.
+3. Add a property named `SpindleSpeed`, choose `number` and enter `LS1speed` in **Data item ID**. Save the interface. **Read once** should match the value with `dataItemId="LS1speed"` at `https://agent.example.org/OKUMA/current`.
+4. Add a mapping with `SpindleSpeed` as source and a numeric AAS property as target. Choose a polling interval and save. Sources at the same interval using the same URL and credentials share one XML snapshot.
+
+When creating the AID directly, give the interface the supplemental semantic ID `https://eclipse.dev/basyx/datalink/mtconnect`. Set `EndpointMetadata.base` as above and put the case-sensitive ID in the top-level property's `forms.mtconnect_dataItemId`. Leave `href` empty. DataLink uses HTTP GET and requests `application/xml`.
+
+Use `number`, `integer`, `string` or `boolean` for scalar samples and events. For a single condition, choose `string` to read the level such as `Normal` or `Fault`. Missing, repeated and `UNAVAILABLE` observations supply no value. The last AAS value can remain visible during an outage. Check the mapping status for freshness.
 
 ## MQTT
 

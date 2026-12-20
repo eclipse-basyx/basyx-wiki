@@ -46,6 +46,8 @@ credentials:
     key: { env: SWITCH7_COMMUNITY }
 ```
 
+[MTConnect](./protocols.md#mtconnect) uses the HTTP allowlist and credential bindings. For Basic authentication, use HTTPS and bind the credential to the agent origin, such as `https://agent.example.org`, without the device path.
+
 [Siemens S7](./protocols.md#siemens-s7) uses classic S7comm over TCP without authentication or encryption. Limit network access to the PLC and allow only the required host and port. PUT/GET permits remote memory access. Restrict write permissions to specific properties and protect their AID and AIMC from unauthorized changes.
 
 BACnet/IP uses `nosec`. It provides no authentication or encryption. Use it on a trusted network and restrict the allowlist to the required hosts and UDP ports. A device instance is a lookup key. The allowlist and write permission apply to the peer that `devices.bacnet` names.
@@ -75,7 +77,7 @@ credentials:
 
 `vault.address` must be `https`, or `http` on localhost. DataLink logs in with a token from `env` or `file`, or with the Kubernetes auth method.
 
-Secrets are read when they are needed: for HTTP, IO-Link and SNMP on each request, for MQTT on each connection attempt and for OPC UA when a session is created. A rotated secret is used without a restart. A Vault secret is cached and asked for again once its value is a minute old. While Vault can not be reached, DataLink keeps using the last value and logs a warning. The admin token is read at startup, so a new one needs a restart.
+Secrets are read when they are needed: for HTTP, MTConnect, IO-Link and SNMP on each request, for MQTT on each connection attempt and for OPC UA when a session is created. A rotated secret is used without a restart. A Vault secret is cached and asked for again once its value is a minute old. While Vault can not be reached, DataLink keeps using the last value and logs a warning. The admin token is read at startup, so a new one needs a restart.
 
 Secrets are never logged, written to the AAS or returned by the admin API.
 
