@@ -66,6 +66,8 @@ Modbus has no security, so the interface uses a `nosec` scheme. Byte and word or
 
 ### Read a BACnet temperature
 
+Before adding this configuration, replace the walkthrough's DataLink image with a build that includes [BACnet/IP support](./protocols.md#bacnet-over-ip). Versions 0.1.0 and 0.2.0 reject `devices.bacnet`. Use a Studio build with the [BACnet editor changes](https://github.com/eclipse-basyx/basyx-studio/issues/355).
+
 A controller at `heater.local` reports the room temperature on analog input 1. Its BACnet device instance is 1234. Add the peer and allow its UDP port in `datalink.yaml`.
 
 ```yaml
@@ -79,7 +81,7 @@ devices:
 
 1. In Studio, add a BACnet interface with base `bacnet://1234` and security `nosec`.
 2. Add a property `RoomTemperature` of type `number`. Set the href to `/0,1/85`, `bacv_useService` to `ReadProperty` and `bacv_hasDataType` to `Real`.
-3. Save the description and use *Read once* to check the temperature. Map it to a numeric AAS Property as in [Connect Your First Asset](./first_asset.md).
+3. Save the description. If Studio is bound to DataLink, check the temperature with *Read once*. Map the temperature to a numeric AAS Property as in [Connect Your First Asset](./first_asset.md), save the mapping and check the value in the AAS.
 4. If the controller supports change-of-value notifications, choose `SubscribeCOV` and save the description to use them instead of polling.
 
 ### Read an SNMP agent
