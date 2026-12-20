@@ -45,7 +45,7 @@ DataLink holds one connection per broker and credential, and subscriptions of al
 
 Use builds of DataLink and Studio that include [Sparkplug B support](https://github.com/eclipse-basyx/basyx-datalink/issues/48). The DataLink 0.2.0 image predates this feature.
 
-To read a boiler temperature, add an MQTT interface in Studio with the broker as its base, for example `mqtt://broker.plant.example.com`. Allow that host and port in DataLink's [network allowlist](./configuration.md). Create a top-level property named `RoomTemperature` with these settings.
+To read a boiler temperature, add an MQTT interface in Studio with the broker as its base, for example `mqtt://broker.plant.example.com`. Allow `broker.plant.example.com` on port `1883` in DataLink's [network allowlist](./configuration.md). Create a top-level property named `RoomTemperature` with these settings.
 
 | Field | Value |
 |---|---|
@@ -61,9 +61,9 @@ Give the MQTT client read access to these topics.
 
 * `spBv1.0/plant/DBIRTH/edge/boiler` supplies the initial values and replaces the previous aliases.
 * `spBv1.0/plant/DDATA/edge/boiler` carries updates by name or by the alias from that birth.
-* `spBv1.0/plant/DDEATH/edge/boiler`, `spBv1.0/plant/NDEATH/edge` and `spBv1.0/plant/NBIRTH/edge` invalidate the device's old values. The source reports an error until the device sends another DBIRTH.
+* `spBv1.0/plant/DDEATH/edge/boiler`, `spBv1.0/plant/NDEATH/edge` and `spBv1.0/plant/NBIRTH/edge` invalidate previous aliases. A running source reports an error until the device sends another DBIRTH.
 
-A fresh subscription, including *Read once* and *Run with live data*, can miss DBIRTH. DataLink also forgets aliases on disconnect. If the device sends only aliases, arrange for a new birth after the subscriber connects. DataLink sends neither host STATE messages nor rebirth requests.
+A fresh subscription, including *Read once* and *Run with live data*, can miss DBIRTH. DataLink also forgets aliases on disconnect. If the device sends only aliases, arrange for a device birth (DBIRTH) while the read is waiting. A node birth (NBIRTH) alone supplies no device values. A one-off read ends on the first value, error or timeout, so a death during the read ends it early. A running mapping stays subscribed and recovers on DBIRTH. DataLink sends neither host STATE messages nor rebirth requests.
 
 DataLink reads signed and unsigned integers within its exact numeric range, Float, Double, Boolean, String, Text, UUID and DateTime (epoch milliseconds). It skips historical values and updates to other metrics. Null and unsupported values such as datasets fail the selected source. For setpoints see [writing to assets](./writing.md#sparkplug-b-commands).
 
