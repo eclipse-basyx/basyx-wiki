@@ -25,6 +25,8 @@ A property that DataLink writes must be:
 | SNMP | `snmpv_pduType` `SetRequestPDU`, or none; DataLink sets the OID with the type the agent reports for it. The property's type is `integer`, `number` or `string`, not `boolean`; a TruthValue is an integer, 1 for true and 2 for false |
 | IO-Link | `iolv_accessRights` `W`, `WO` or `RW`, without case, and `iolv_method` `POST` or none; and the form covers the whole payload |
 
+[MTConnect](./protocols.md#mtconnect) properties can only be sources. DataLink rejects an MTConnect device sink even if the interface has write permission.
+
 HTTP bodies and ordinary MQTT payloads are JSON, such as `"on"` with quotes, also for content types that end in `+json`, or the plain value with `contentType` `text/plain`. MQTT also supports [Sparkplug B commands](#sparkplug-b-commands).
 
 DataLink checks `min_max` and `enum` of the property before it sends a value, and refuses a value outside them. The value is encoded as it would be decoded when read, with the same `modv_type` and byte and word order for Modbus.
