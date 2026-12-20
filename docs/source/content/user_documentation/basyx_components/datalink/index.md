@@ -1,6 +1,6 @@
 # BaSyx DataLink
 
-BaSyx DataLink keeps the values in your Asset Administration Shells in step with your assets. It reads values from devices over HTTP, MQTT, Modbus TCP, OPC UA, BACnet/IP, SNMP and IO-Link, can compute new values from them in Lua, and writes the results to submodel elements. From version 0.2.0, it can also write values from the AAS to devices, once you allow it.
+BaSyx DataLink keeps the values in your Asset Administration Shells in step with your assets. It reads values from devices over HTTP, MQTT, Modbus TCP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link, can compute new values from them in Lua, and writes the results to submodel elements. From version 0.2.0, it can also write values from the AAS to devices, once you allow it.
 
 DataLink is written in Go and succeeds the archived [BaSyx DataBridge](../databridge/index.md). The source code is in [eclipse-basyx/basyx-datalink](https://github.com/eclipse-basyx/basyx-datalink), and the image is [eclipsebasyx/datalink](https://hub.docker.com/r/eclipsebasyx/datalink) on Docker Hub.
 
@@ -21,7 +21,7 @@ The asset interfaces app of [BaSyx Studio](https://github.com/eclipse-basyx/basy
 flowchart LR
   studio[BaSyx Studio<br/>asset interfaces app] -- edits AID and AIMC --> aas[(BaSyx Go<br/>AAS Environment)]
   aas -- AIMC, AID, events --> dl[DataLink]
-  dl -- reads over HTTP, MQTT,<br/>Modbus TCP, OPC UA,<br/>BACnet/IP, SNMP, IO-Link --> dev[Assets]
+  dl -- reads over HTTP, MQTT,<br/>Modbus TCP, Siemens S7, OPC UA,<br/>BACnet/IP, SNMP, IO-Link --> dev[Assets]
   dl -- writes values<br/>PATCH .../$value --> aas
   studio -. browse, read, dry run .-> dl
 ```
@@ -74,7 +74,7 @@ limits
 
 The DataBridge was configured with JSON files for routes, sources, sinks and JSONata transformations. DataLink reads the same information from the AID and AIMC submodels, so there are no files to migrate one to one. Model the asset in an AID, the routes as mappings in an AIMC, and rewrite JSONata transformations in Lua or with the blocks of BaSyx Studio.
 
-DataLink reads devices over HTTP, MQTT, Modbus TCP, OPC UA, BACnet/IP, SNMP and IO-Link. It has no counterpart for the DataBridge integrations of Kafka, ActiveMQ, Eclipse Hono or PLC4X as data sources.
+DataLink reads devices over HTTP, MQTT, Modbus TCP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. It has no counterpart for the DataBridge integrations of Kafka, ActiveMQ, Eclipse Hono or PLC4X as data sources.
 
 ## Further Reading
 

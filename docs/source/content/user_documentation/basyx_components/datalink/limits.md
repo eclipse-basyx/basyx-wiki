@@ -28,12 +28,13 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 
 ## Protocols and Submodels
 
-* Device sources: HTTP, MQTT, Modbus TCP, OPC UA, BACnet/IP, SNMP and IO-Link. No other protocols.
+* Device sources: HTTP, MQTT, Modbus TCP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. No other protocols.
 * An HTTP response or an MQTT message may have at most 1 MiB.
 * [Sparkplug B](./protocols.md#sparkplug-b) supports scalar device metrics and named commands over MQTT. DataLink does not act as a Sparkplug host application.
 * MQTT devices over TLS or WebSocket are not supported.
 * HTTP forms with `htv_headers` are not supported.
 * Modbus RTU is not supported.
+* [Siemens S7](./protocols.md#siemens-s7) uses absolute addresses and polling. No symbolic addressing, optimized DBs, S7comm-plus or encrypted channels. A STRING write must fit one negotiated request.
 * BACnet/IP uses IPv4 unicast over UDP and scalar properties. No broadcast discovery, MS/TP, secure connect, nested values, command priorities or query parameters. `SubscribeCOV` requires a present value without an array index.
 * SNMP: only SNMPv1 and SNMPv2c, no SNMPv3, and no traps. Both send the community in clear text with every read and write. DataLink polls with `GET`. SNMP properties have no booleans and no nested properties. An OCTET STRING is read only as text, so binary values, such as a MAC address, can not be read. Integers above 2^53 - 1, such as a Counter64 of a fast interface after some weeks, can not be read either.
 * IO-Link: only through the REST API of the IO-Link master, not over PROFINET, and no `iolv_referenceToCondition`. DataLink polls the master. Numbers are read big-endian, byte offsets count from the first byte of the payload, and bit offsets from the least significant bit of the selected bytes, since AID 1.2 does not say. Integers above 2^53 - 1 can not be read.

@@ -58,7 +58,7 @@ With `metrics.listen` set, such as `:9090`, DataLink serves Prometheus metrics a
 | `datalink_reads_total{endpoint,result}` | values and errors of sources, by device origin or `aas` |
 | `datalink_writes_total{result}` | writes to the AAS: `ok`, `refused` or `failed` |
 | `datalink_device_writes_total{endpoint,result}` | writes to devices by origin: `written`, `sent`, `refused`, `failed`, `unknown` |
-| `datalink_connections{protocol}` | open MQTT, Modbus and OPC UA connections |
+| `datalink_connections{protocol}` | open MQTT, Modbus, S7 and OPC UA connections |
 | `datalink_event_lag_seconds` | from a change in BaSyx Go until DataLink takes the event |
 
 The metrics name device origins but no values. An IO-Link master is named as in the AID's `base`, such as `iolink.http://master-3.plant.example.com`, not by its `http` origin. The endpoint needs no token.
