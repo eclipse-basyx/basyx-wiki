@@ -30,6 +30,7 @@ The [security](./security.md) page describes when secrets are read again.
 | `polling.default` | `10s` | The polling interval when neither the source nor the mapping sets one. |
 | `polling.minimum` | `100ms` | Lower intervals from AIMC content are raised to this. |
 | `allowlist` | empty | The networks and hosts DataLink may connect to for assets. Empty denies all. |
+| `devices.bacnet` | | Optional map from BACnet device instances or `.this` to a host and optional UDP port. The [example](./scenarios.md#read-a-bacnet-temperature) also sets the allowlist. |
 | `credentials` | | Device credentials, bound to an AID interface, a security scheme and an origin. A binding has a `username` and a `password`, or a `key` for a `psk` scheme, such as SNMP's community string, not both. |
 | `vault` | | The Vault or OpenBao server for secrets with `vault`. |
 | `opcua.certificate`, `opcua.key`, `opcua.trust` | | DataLink's OPC UA application certificate, its RSA key and the server certificates and CAs to trust. |

@@ -64,6 +64,24 @@ allowlist:
 
 Modbus has no security, so the interface uses a `nosec` scheme. Byte and word order are `modv_mostSignificantByte` and `modv_mostSignificantWord`, both `true` by default. [Protocols](./protocols.md#modbus-tcp) lists the types and register counts.
 
+### Read a BACnet temperature
+
+A controller at `heater.local` reports the room temperature on analog input 1. Its BACnet device instance is 1234. Add the peer and allow its UDP port in `datalink.yaml`.
+
+```yaml
+allowlist:
+  - host: heater.local
+    ports: [47808]
+devices:
+  bacnet:
+    "1234": heater.local:47808
+```
+
+1. In Studio, add a BACnet interface with base `bacnet://1234` and security `nosec`.
+2. Add a property `RoomTemperature` of type `number`. Set the href to `/0,1/85`, `bacv_useService` to `ReadProperty` and `bacv_hasDataType` to `Real`.
+3. Save the description and use *Read once* to check the temperature. Map it to a numeric AAS Property as in [Connect Your First Asset](./first_asset.md).
+4. If the controller supports change-of-value notifications, choose `SubscribeCOV` and save the description to use them instead of polling.
+
 ### Read an SNMP agent
 
 The endpoint is `snmp://switch-7.plant.example.com`, port 161 by default. Each property's `href` is an OID, such as `1.3.6.1.2.1.1.3.0` for the agent's uptime, of type `integer`. The interface's security is a `psk` scheme, and DataLink takes the community string from the credential binding:

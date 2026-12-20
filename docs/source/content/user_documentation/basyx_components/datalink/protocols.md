@@ -1,6 +1,6 @@
 # Protocols
 
-DataLink reads device sources over HTTP, MQTT, Modbus TCP, OPC UA, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink can also write to properties of these bindings; [writing to assets](./writing.md) describes the forms it needs.
+DataLink reads device sources over HTTP, MQTT, Modbus TCP, OPC UA, BACnet/IP, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. DataLink can also write to properties of these bindings; [writing to assets](./writing.md) describes the forms it needs.
 
 | Binding | How DataLink reads |
 |---|---|
@@ -8,6 +8,7 @@ DataLink reads device sources over HTTP, MQTT, Modbus TCP, OPC UA, SNMP and IO-L
 | MQTT | subscribed |
 | Modbus TCP | polled |
 | OPC UA | subscribed if the property is `observable`, else polled |
+| BACnet/IP | polled with `ReadProperty` or subscribed with `SubscribeCOV` |
 | SNMP | polled with `GET`; traps are not supported |
 | IO-Link | polled through the REST API of the IO-Link master |
 | AAS source | polled with `GET .../$value`; in a mapping that writes to devices, read on update events instead |
@@ -75,6 +76,30 @@ Channel security comes from `uav_channelsec` in the AID:
 * `uav_securityPolicy`: `Basic256Sha256`, `Aes128_Sha256_RsaOaep` or `Aes256_Sha256_RsaPss`. The deprecated `Basic128Rsa15` and `Basic256` are refused.
 
 `uav_authentication` with `uav_userIdentityToken` `anonymous` or `username` sets the login. A user name login needs `SignAndEncrypt`. Certificate and issued token logins are not supported. Without `uav_channelsec`, DataLink connects with security policy None and an anonymous session. The [security](./security.md) page describes the certificates.
+
+## BACnet over IP
+
+Use a DataLink build that includes [BACnet support](https://github.com/eclipse-basyx/basyx-datalink/pull/55). The 0.2.0 image predates this binding.
+
+In AID 1.2, a BACnet interface has the supplemental semantic ID `http://www.w3.org/2022/bacnet`. The base `bacnet://1234` names device instance 1234. Map that number to a UDP peer in [`devices.bacnet`](./configuration.md). The placeholder `.this` also needs a mapping. DataLink accepts a host or IPv4 address directly, for example `bacnet://heater.local`. The default UDP port is 47808. In both cases the peer must be on the allowlist.
+
+The form's `href` identifies an object and property. For example, `/0,1/85` reads the present value of analog input 1. You can also write `/analog-input,1/present-value`. Append an array index to read a single element of an array. An absolute href must stay at the same endpoint.
+
+* Leave `bacv_useService` empty or choose `ReadProperty` to poll.
+* Choose `SubscribeCOV` to receive changes to the present value of an object that supports it. DataLink renews the subscription every 30 seconds. If the device refuses the subscription, change the service to `ReadProperty`. *Read once* and dry runs always use `ReadProperty`.
+* Use a separate property with `WriteProperty` for a [write target](./writing.md).
+
+The supplemental semantic ID of the `bacv_hasDataType` collection gives the wire type, for example `http://www.w3.org/2022/bacnet#Real`. On reads DataLink can take it from the reply. A write needs an explicit type.
+
+| BACnet type | AID property type |
+|---|---|
+| `Real` or `Double` | `number` |
+| `Signed` or `Unsigned` | `integer` or `number` with a whole value |
+| `Boolean` | `boolean` |
+| `String` | `string` |
+| `Enumerated` | `integer` or `number`, or the logical type of a value map |
+
+For an enumeration, `bacv_hasValueMap` inside `bacv_hasDataType` pairs each integer `bacv_hasProtocolVal` with a `bacv_hasLogicalVal`. For example, map 0 to `false` and 1 to `true` for a boolean. Each code and each logical value must be unique. A code missing from the map fails the read. A write uses the reverse mapping.
 
 ## SNMP
 
