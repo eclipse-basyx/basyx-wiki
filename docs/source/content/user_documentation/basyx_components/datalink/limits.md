@@ -28,13 +28,14 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 
 ## Protocols and Submodels
 
-* Device sources: HTTP, MTConnect, MQTT, Modbus TCP, EtherNet/IP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. No other protocols.
+* Device sources: HTTP, MTConnect, MQTT, Modbus TCP, CAN, EtherNet/IP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. No other protocols.
 * An HTTP response or an MQTT message may have at most 1 MiB.
 * [MTConnect](./protocols.md#mtconnect) polls XML snapshots of `/current` up to 1 MiB. Changes between polls can be missed. No sequence replay via `/sample`, JSON, time series, data sets, tables or device writes.
 * [Sparkplug B](./protocols.md#sparkplug-b) supports scalar device metrics and named commands over MQTT. DataLink does not act as a Sparkplug host application.
 * MQTT devices over TLS or WebSocket are not supported.
 * HTTP forms with `htv_headers` are not supported.
 * Modbus RTU is not supported.
+* [CAN](./protocols.md#can) supports byte-aligned scalars in Classical CAN and CAN FD data frames. No bit fields, signed or floating-point wire formats, DBC import, ISO-TP, CANopen or J1939 decoding. A route selects one bus and frame format per identifier.
 * [EtherNet/IP](./protocols.md#ethernetip) uses explicit messaging only. No implicit I/O, whole arrays, structures, bit suffixes, tag discovery or CIP Security.
 * [Siemens S7](./protocols.md#siemens-s7) uses absolute addresses and polling. No symbolic addressing, optimized DBs, S7comm-plus or encrypted channels. Each scalar read or write must fit one negotiated request. A long STRING can exceed that limit.
 * BACnet/IP uses IPv4 unicast over UDP and scalar properties. No broadcast discovery, MS/TP, secure connect, nested values, command priorities or query parameters. `SubscribeCOV` requires a present value without an array index.

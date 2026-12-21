@@ -17,6 +17,8 @@ flowchart TB
   dl -- through the allowlist --> dev[Devices]
 ```
 
+For CAN assets, see the [socketcand values example](./protocols.md#kubernetes-with-the-basyx-helm-chart).
+
 ## Stage 1: DataLink and the AAS Environment
 
 DataLink is off by default. Turn it on and allow the network of your devices:

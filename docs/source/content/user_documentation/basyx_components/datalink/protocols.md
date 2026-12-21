@@ -1,6 +1,6 @@
 # Protocols
 
-DataLink reads device sources over HTTP, MTConnect, MQTT, Modbus TCP, EtherNet/IP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. MTConnect is read-only. For the other bindings, see [writing to assets](./writing.md).
+DataLink reads device sources over HTTP, MTConnect, MQTT, Modbus TCP, CAN, EtherNet/IP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. MTConnect is read-only. For the other bindings, see [writing to assets](./writing.md).
 
 | Binding | How DataLink reads |
 |---|---|
@@ -9,6 +9,7 @@ DataLink reads device sources over HTTP, MTConnect, MQTT, Modbus TCP, EtherNet/I
 | MQTT | subscribed |
 | Modbus TCP | polled |
 | OPC UA | subscribed if the property is `observable`, else polled |
+| [CAN](#can) | subscribes to a frame ID through SocketCAN or socketcand |
 | [EtherNet/IP](#ethernetip) | polled by Logix tag or CIP attribute |
 | [Siemens S7](#siemens-s7) | polled by absolute address |
 | BACnet/IP | polled with `ReadProperty` or subscribed with `SubscribeCOV` |
@@ -120,6 +121,85 @@ Channel security comes from `uav_channelsec` in the AID:
 * `uav_securityPolicy`: `Basic256Sha256`, `Aes128_Sha256_RsaOaep` or `Aes256_Sha256_RsaPss`. The deprecated `Basic128Rsa15` and `Basic256` are refused.
 
 `uav_authentication` with `uav_userIdentityToken` `anonymous` or `username` sets the login. A user name login needs `SignAndEncrypt`. Certificate and issued token logins are not supported. Without `uav_channelsec`, DataLink connects with security policy None and an anonymous session. The [security](./security.md) page describes the certificates.
+
+## CAN
+
+Use builds that include [DataLink #45](https://github.com/eclipse-basyx/basyx-datalink/issues/45) and [Studio #369](https://github.com/eclipse-basyx/basyx-studio/issues/369). The CAN binding in AID 1.2 uses a frame identifier. DataLink ignores the endpoint base. The operator chooses which bus each identifier can reach.
+
+### Read two signals from one frame
+
+1. In Studio's Asset Interfaces app add a **CAN** interface with `nosec`. Keep `application/octet-stream`. In this example the AID is `urn:example:aid` and the interface idShort is `InterfaceCAN`.
+2. Create an object property named `Frame` with CAN ID `can://0x123`. Use the row menu to add two nested properties. Set `LiveTemp` to number, offset 1, length 2, value offset −50. Set `Counter` to integer, offset 3, length 1. Studio puts the references and byte positions in `canv_payloadMapping` on the object's form. For a single signal, put the identifier and positions on a scalar property directly.
+3. Configure a route below and restart DataLink. Map each nested property to an AAS property. With an authenticated Studio connection to DataLink, choose **Read once** while the sender is transmitting. DataLink waits up to ten seconds for the next matching frame.
+4. For ID `0x123` and bytes `AA 47 00 2D`, the little-endian temperature is 71 − 50 = 21 and the counter is 45. A short frame gives a read error. The next valid frame can supply a value again.
+
+Offsets start at zero. Lengths count bytes, from 1 to 8 per signal. DataLink reads unsigned integers in the exact range through 2⁵³ − 1 and adds the optional value offset. Booleans use 0 and 1. For a string, map distinct integer codes to distinct labels in `canv_enumeratedValues`. Unknown codes give a read error. For sending frames see [CAN setpoint](./writing.md#can-setpoint).
+
+### Choose the bus
+
+Each `devices.can` entry matches one AID identifier, interface idShort and CAN ID. By default DataLink reads Classical CAN, standard IDs through `0x7ff` and extended IDs above that through `0x1fffffff`. Set `extended: true` for a low extended ID, `fd: true` for CAN FD and `byteOrder: big` for big-endian signals. The frame format must match the sender.
+
+For **native SocketCAN** omit `gateway` from the route below. Set up the Linux CAN interface and bring it up in DataLink's network namespace before starting DataLink. The local bus needs no network allowlist entry.
+
+For **socketcand over TCP** run [socketcand](https://github.com/linux-can/socketcand) on a reachable Linux host connected to the bus. For example, with the CAN interface already configured and up, run `socketcand -i can0 -l eth0 -p 29536 -n`. Substitute the gateway's actual network and CAN interfaces. The daemon opens a BCM socket before switching to RAW mode, so its kernel needs both CAN BCM and CAN RAW. For CAN FD use a daemon supporting `fdframe` and `fdsend` and an FD-capable bus. Restrict this unauthenticated, plaintext service to a trusted network or protected tunnel.
+
+The DataLink client needs DNS resolution and outbound TCP to the gateway. It can run without a CAN device, host networking or privileged mode. Allow the same destination in firewalls and Kubernetes egress policies. Replace the sample host in **both** the gateway and the allowlist. Keep existing entries for other assets.
+
+### Docker Compose with the Starter Kit
+
+Enable DataLink in the [Starter Kit](https://github.com/eclipse-basyx/basyx-starter-kit). In the downloaded project edit `datalink/datalink.yaml`. The Compose service mounts `./datalink` read-only at `/etc/datalink`. Merge these keys into the file and keep its AAS, event and admin settings.
+
+```yaml
+allowlist:
+  - host: can-gw.plant.example
+    ports: [29536]
+devices:
+  can:
+    - aid: urn:example:aid
+      interface: InterfaceCAN
+      href: can://0x123
+      bus: can0
+      gateway: can-gw.plant.example:29536
+```
+
+Check that the DataLink image includes CAN support. For a locally built image, set the Compose service's `image` to your tag and change its `pull_policy` from `always` to `never`. Start the stack with `docker compose up -d`. After editing the mounted configuration, run `docker compose restart datalink` and check `docker compose logs datalink`.
+
+### Kubernetes with the BaSyx Helm chart
+
+Set `BASYX_CHART_VERSION` to **3.20.0 or later** before downloading the minimal profile. Earlier versions omit DataLink. This example was tested with 3.22.0. Use it as an overlay on the [BaSyx installation values](../../helm/installation.md#5-prepare-the-values-files). Keep the release-matched minimal profile or your existing internal certificate issuer settings. A fresh cluster with chart defaults alone expects the `internal-issuer-ca` Secret and the pods can stall on a missing volume.
+
+Set `datalink.image.repository` and `datalink.image.tag` to an image with CAN support. The chart merges `datalink.config` into the generated DataLink configuration. Include all existing allowlist entries and routes because Helm replaces lists.
+
+```yaml
+eventing:
+  feed:
+    enabled: true
+aasEnvironment:
+  enabled: true
+datalink:
+  enabled: true
+  config:
+    allowlist:
+      - host: can-gw.plant.example
+        ports: [29536]
+    devices:
+      can:
+        - aid: urn:example:aid
+          interface: InterfaceCAN
+          href: can://0x123
+          bus: can0
+          gateway: can-gw.plant.example:29536
+```
+
+Apply the overlay last in the [Helm install command](../../helm/installation.md#7-install-the-release). Omit `--wait` and `--atomic` on the first Helm 3 install so the post-install job can initialize the database. For write-back merge the [CAN setpoint](./writing.md#can-setpoint) under `datalink.config`.
+
+Every replica that can own this mapping needs access to the gateway. Check the mapped value in the AAS and read the logs using the context and namespace selected during installation.
+
+```bash
+kubectl --context "$BASYX_CONTEXT" -n "$BASYX_NAMESPACE" logs -l app.kubernetes.io/component=datalink
+```
+
+For Studio's mapping status and **Read once**, follow [Stage 2 with Keycloak and Studio](./kubernetes.md#stage-2-keycloak-and-basyx-studio) and grant the required roles.
 
 ## EtherNet/IP
 

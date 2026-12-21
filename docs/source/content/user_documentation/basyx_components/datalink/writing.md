@@ -10,7 +10,7 @@ A mapping writes to a device when its sinks point to AID property definitions in
 
 A property that DataLink writes must be:
 
-* a property directly under `properties` of an interface, not a nested one and not an action,
+* a property directly under `properties` of an interface or a direct child of a [CAN object](#can-setpoint),
 * of type `boolean`, `integer`, `number` or `string`, without `const`,
 * with a form that writes:
 
@@ -20,6 +20,7 @@ A property that DataLink writes must be:
 | MQTT | `mqv_controlPacket` `publish`, optionally with `mqv_qos` and `mqv_retain`; without them DataLink publishes with QoS 0, so the result is `sent` |
 | Modbus TCP | `modv_function` `writeSingleCoil`, `writeMultipleCoils`, `writeSingleHoldingRegister` or `writeMultipleHoldingRegisters`, or `modv_entity` `Coil` or `HoldingRegister` without a function; a value goes to one coil, or to one register without `modv_type` |
 | OPC UA | any; DataLink converts the value to the node's data type, which must be Boolean, an integer type, Float, Double or String; writes to a node of another type, such as DateTime, are refused |
+| CAN | A [signal](./protocols.md#can) and a complete frame template on its route. |
 | EtherNet/IP | A writable [Logix tag or CIP attribute](./protocols.md#ethernetip) with the exact CIP type. |
 | Siemens S7 | The same [address fields](./protocols.md#siemens-s7) as for reading. |
 | BACnet/IP | `bacv_useService` set to `WriteProperty` and an explicit [scalar type](./protocols.md#bacnet-over-ip) in `bacv_hasDataType`. |
@@ -47,6 +48,34 @@ An IO-Link sink of a device writes its output process data with `POST .../proces
 A sink writes the whole payload. A form with an `iolv_byteOffset` other than 0, or with an `iolv_bitOffset` or `iolv_bitLength`, makes the mapping invalid, since the other bits of the payload may belong to another writer, such as the other valves of a valve block. The schema of version 1.0.0 of the API names the key `ioLink`, while the API's specification text and version 2 name it `iolink`. DataLink sends `iolink`, so a master that takes only `ioLink` refuses writes of process data. Parameter writes have no such key.
 
 In BaSyx Studio, the element picker of the mapping editor offers such properties as targets. Studio shows the rules above as findings.
+
+### CAN setpoint
+
+An AAS source needs events even for a dry run. The [Helm example](./protocols.md#kubernetes-with-the-basyx-helm-chart) enables the event feed with `eventing.feed.enabled: true`. For Compose, enable the AAS Environment event feed and set `events.source: feed` in DataLink, or configure another [event source](./reconfiguration.md). With write permission configured, preview the unsaved mapping before activating it.
+
+Use a frame your application owns and whose other bytes have fixed values. Every write starts from the configured hex template. It overwrites the selected signal and sends the **whole frame**. It does not preserve changes from other senders. Avoid frames with counters, checksums or independently changing fields. Review the full payload in a dry run before enabling live writes.
+
+For a number `Setpoint` at `can://0x321`, offset 1, length 2, value offset −50, a requested value of 26 gives 76 on the wire and the preview `AA4C0055`. Add the route and permission below to the [gateway setup](./protocols.md#choose-the-bus), keeping its allowlist and other routes.
+
+```yaml
+devices:
+  can:
+    - aid: urn:example:aid
+      interface: InterfaceCAN
+      href: can://0x321
+      bus: can0
+      gateway: can-gw.plant.example:29536
+      template: "aa000055"
+  writes:
+    allow:
+      - aid: urn:example:aid
+        interface: InterfaceCAN
+        origin: socketcand://can-gw.plant.example:29536/can0
+        properties: [Setpoint]
+        from: [urn:example:data]
+```
+
+For native SocketCAN omit `gateway` and use `origin: can://can0`. Use `Frame.Setpoint` for a nested property. Loop and duplicate checks compare whole frames by route, identifier and standard or extended format. Use a single route to each physical bus so these checks can recognize it. A result of `sent` means the frame went to the local socket or the command went to TCP. Neither confirms the device acted on it.
 
 ### EtherNet/IP setpoint
 
@@ -89,8 +118,8 @@ devices:
 ```
 
 * `aid` and `interface` name the AID submodel and the interface by its idShort.
-* `origin` is the device's address as `scheme://host[:port]`, with `http`, `https`, `mqtt` (or `tcp`), `modbus+tcp` (or `modbus`), `opc.tcp`, `enip`, `s7`, `bacnet` or `snmp`. An IO-Link interface names its master with `http` or `https`, such as `http://master-3.plant.example.com`, not with the `iolink.http` of its `base`. A write goes only to that origin, so an edit of the AID's `base` can not send writes to another host on the allowlist.
-* `properties` lists the property definitions by idShort. It names them only: whoever can edit the AID can still change the register, node, topic, OID, or IO-Link device and parameter behind a listed name. On SNMP, the write community usually reaches every writable object of the agent. On IO-Link, a listed property can be pointed at a parameter such as SystemCommand, and with `iolv_accessRights` `RW` DataLink also retries it. Restrict who may edit the AID where that matters.
+* For CAN use [the local bus or the gateway and bus](#can-setpoint) as `origin`. For other protocols `origin` is the device's address as `scheme://host[:port]`, with `http`, `https`, `mqtt` (or `tcp`), `modbus+tcp` (or `modbus`), `opc.tcp`, `enip`, `s7`, `bacnet` or `snmp`. An IO-Link interface names its master with `http` or `https`, such as `http://master-3.plant.example.com`, not with the `iolink.http` of its `base`. A write goes only to that origin, so an edit of the AID's `base` can not send writes to another host on the allowlist.
+* `properties` lists the property definitions by idShort. Use [Frame.Setpoint](#can-setpoint) for a nested CAN signal. It names them only: whoever can edit the AID can still change the register, node, topic, OID, or IO-Link device and parameter behind a listed name. On SNMP, the write community usually reaches every writable object of the agent. On IO-Link, a listed property can be pointed at a parameter such as SystemCommand, and with `iolv_accessRights` `RW` DataLink also retries it. Restrict who may edit the AID where that matters.
 * `from` lists the submodels whose elements may be sources of the mapping. It is required: DataLink does not start with an entry without it. For a device source, that is the submodel of its AID. Name submodels whose write access you control in the AAS server, such as with ABAC rules, since whoever can change a source element drives the device.
 
 A mapping without a matching entry is invalid, and its finding says what is missing. The allowlist and the [device credentials](./security.md) still apply. A form with its own `security` gets that scheme's credential binding, so a device with separate users for reading and writing needs no further configuration.
@@ -111,9 +140,9 @@ Keep setpoints in a submodel of their own, apart from the values DataLink writes
 ## Delivery and Retries
 
 * Each sink is written on its own, one write at a time. A newer value replaces one that waits.
-* `devices.writes.maxPerSecond` limits each device endpoint on each replica: an HTTP origin or IO-Link master, an MQTT broker, a Modbus host, port and unit, an OPC UA endpoint, an EtherNet/IP or S7 host and port, a BACnet peer or an SNMP agent.
+* `devices.writes.maxPerSecond` limits each device endpoint on each replica: an HTTP origin or IO-Link master, an MQTT broker, a Modbus host, port and unit, an OPC UA endpoint, a CAN bus or gateway and bus, an EtherNet/IP or S7 host and port, a BACnet peer or an SNMP agent.
 * A write that did not reach the device, such as a refused connection or HTTP 408 or 429, is retried with a backoff from 1 s to 30 s until it is written or a newer value comes.
-* A write that may have reached the device without a clear answer, such as a timeout, HTTP 5xx, a Modbus exception other than 01 to 03, such as 04 or 06, or an SNMP `genErr`, `resourceUnavailable`, `commitFailed` or `undoFailed`, is retried only if repeating it does no harm: HTTP `PUT`, Modbus, OPC UA, MQTT, SNMP and IO-Link. An SNMP agent that does not answer within 5 s counts as such a write. EtherNet/IP, S7 and BACnet writes and HTTP `POST` and `PATCH` end with the result `unknown`. So does an IO-Link write to a parameter with `iolv_accessRights` `W` or `WO`: DataLink takes it as a command, such as SystemCommand for a teach-in or a reset, which would run again if sent again.
+* A write that may have reached the device without a clear answer, such as a timeout, HTTP 5xx, a Modbus exception other than 01 to 03, such as 04 or 06, or an SNMP `genErr`, `resourceUnavailable`, `commitFailed` or `undoFailed`, is retried only if repeating it does no harm: HTTP `PUT`, Modbus, OPC UA, MQTT, SNMP and IO-Link. An SNMP agent that does not answer within 5 s counts as such a write. CAN, EtherNet/IP, S7 and BACnet writes and HTTP `POST` and `PATCH` end with the result `unknown`. So does an IO-Link write to a parameter with `iolv_accessRights` `W` or `WO`: DataLink takes it as a command, such as SystemCommand for a teach-in or a reset, which would run again if sent again.
 * A write that the device refused, such as with another HTTP 4xx or a redirect, Modbus exception 01 to 03, an OPC UA `BadUserAccessDenied`, an SNMP `notWritable`, `noAccess`, `wrongType`, `wrongValue` or `tooBig`, or another 4xx of an IO-Link master, such as 400 with the API's code 206 for a value of the wrong length, is not retried, and the same value is not sent again unless the mapping writes in order. The mapping stays `failing` until a write to that sink goes through.
 
 Some devices need writes in order, such as a setpoint before the bit that starts the motion. Set `orderRelevant` to true on the mapping's `Sinks` list, or switch on *Write in order* in Studio. A `Sinks` list without `orderRelevant` is ordered too, as the metamodel's default is true; the AIMC template sets it to false. DataLink then writes all sinks of an evaluation in the order of the list, also those that did not change. A write that failed is retried before the sequence goes on. A refused write, an `unknown` result, or a newer evaluation during a retry drops the rest of the sequence. Two sinks may then point to the same property, or to the same Modbus register, EtherNet/IP target, S7 address, OPC UA node, SNMP object or IO-Link process data or parameter, such as for setting a bit and clearing it again. Without `orderRelevant`, DataLink refuses such a mapping.
@@ -129,15 +158,15 @@ SNMPv1 and SNMPv2c send the community in clear text, so anyone on the network pa
 | Result | Meaning |
 |---|---|
 | `written` | the device confirmed the write; for MQTT with QoS 1 or 2, the broker did |
-| `sent` | published with MQTT QoS 0, which has no confirmation |
+| `sent` | sent over CAN or published with MQTT QoS 0, without confirmation |
 | `refused` | the device refused the value, or DataLink did, for a value outside `min_max` or `enum` or one that does not fit the property's type, the `modv_type`, the OPC UA data type, the SNMP object's type or the `iolv_type` |
 | `failed` | the write failed and is retried |
-| `unknown` | an EtherNet/IP, S7 or BACnet write, an HTTP `POST` or `PATCH`, or an IO-Link command, may or may not have arrived; it is not retried |
+| `unknown` | a CAN, EtherNet/IP, S7 or BACnet write, an HTTP `POST` or `PATCH`, or an IO-Link command, may or may not have arrived; it is not retried |
 | `loop` | the source value came from DataLink's own write to the AAS, and the mapping's device sinks lead back to that element through the mappings running on the replica |
 
 The asset interfaces app of BaSyx Studio shows this status in the AIMC view, with the role `datalink-viewer`.
 
-`POST /dry-run` takes the values of the mapping's submodel element sources in the request, in `values` by SourceId, reads its device sources once, and answers with the request each sink would send: method and URL, Modbus function and registers, OPC UA node and data type, MQTT topic, QoS and retain, EtherNet/IP or S7 address and type, BACnet property and type, or SNMP agent, OID and type, with the payload. In order, a refused sink ends the sequence, and the sinks after it show no request. A device the dry run could not reach does not end it, since DataLink retries such a write. It writes nothing, but for an OPC UA sink it connects to the server with the bound credentials to read the node's data type, and for an SNMP sink it reads the object's type with a `GET` and the bound community. The admin API has no endpoint that writes to a device.
+`POST /dry-run` takes the values of the mapping's submodel element sources in the request, in `values` by SourceId, reads its device sources once, and answers with the request each sink would send: method and URL, Modbus function and registers, OPC UA node and data type, MQTT topic, QoS and retain, CAN frame and hex payload, EtherNet/IP or S7 address and type, BACnet property and type, or SNMP agent, OID and type, with the payload. In order, a refused sink ends the sequence, and the sinks after it show no request. A device the dry run could not reach does not end it, since DataLink retries such a write. It writes nothing, but for an OPC UA sink it connects to the server with the bound credentials to read the node's data type, and for an SNMP sink it reads the object's type with a `GET` and the bound community. The admin API has no endpoint that writes to a device.
 
 Each write is logged at info level with the mapping, the sink, the target, the value (cut to 1 KiB), the result and the event or source that caused it, and counted in `datalink_device_writes_total{endpoint,result}` (see [observability](./observability.md)). For an IO-Link interface, the log and the `endpoint` label name the master as in the AID's `base`, such as `iolink.http://master-3.plant.example.com`, not by its `http` origin.
 
