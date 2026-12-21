@@ -77,7 +77,7 @@ There is no fallback to `forward`. If the caller sends no bearer token, or the e
 
 The secret file is read again for every exchange, so a rotated secret takes effect without a restart. One trailing LF or CRLF is removed from the file content. Prefer `clientSecretPath` with a mounted secret over an inline `clientSecret`.
 
-The exchange runs within the invocation's `clientTimeoutDuration`, which it shares with the delegated call. A synchronous invocation without `clientTimeoutDuration` uses 30 seconds. Each exchange is also capped at 10 seconds. When the cap ends the exchange, an asynchronous invocation reports `executionState` `Failed`, not `Timeout`. `Timeout` is reported only when `clientTimeoutDuration` runs out.
+The exchange runs within the invocation's `clientTimeoutDuration`, which it shares with the delegated call. A synchronous invocation without `clientTimeoutDuration` uses 30 seconds. Each exchange is also capped at 10 seconds. When the cap ends the exchange, an asynchronous invocation reports `executionState` `Failed`, not `Timeout`.
 
 Error messages returned to the caller contain only the token endpoint's HTTP status and, if present, its OAuth error code, never its response body. Only the standard codes `invalid_request`, `invalid_client`, `invalid_grant`, `unauthorized_client`, `unsupported_grant_type`, `invalid_scope` and `invalid_target` are reported; any other code is dropped.
 
