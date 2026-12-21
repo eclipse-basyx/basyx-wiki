@@ -71,7 +71,7 @@ Every BaSyx Go service checks these rules at startup, because they share the con
 - `authMode` has a value other than `forward`, `exchange` or `none`;
 - in `exchange` mode, `tokenEndpoint` is not an absolute `https` URL, or it contains user info;
 - in `exchange` mode, `clientId` is empty;
-- in `exchange` mode, the client secret is empty. When `clientSecretPath` is set, only that file counts: a missing or empty file stops startup even if `clientSecret` is set.
+- in `exchange` mode, the client secret is empty. When `clientSecretPath` is set, only that file counts: a missing, unreadable or empty file stops startup even if `clientSecret` is set.
 
 In `exchange` mode, the Repository posts a form to `tokenEndpoint` and authenticates with HTTP Basic authentication using `clientId` and the client secret. Both are form-encoded before Basic encoding, as RFC 6749 section 2.3.1 requires. The form sets the caller's token as `subject_token` and requests an access token (`urn:ietf:params:oauth:token-type:access_token`). `targetAudience` is sent as `audience` and `scopes` as a space-separated `scope`. Both are optional and are left out when empty; `scope` is also left out when no non-blank entry remains. A scope value cannot contain spaces (RFC 6749 section 3.3), so a value with a space is sent as two scopes. The Repository accepts only a `200 OK` response whose `issued_token_type` is an access token and whose `token_type` is `Bearer`. It does not follow redirects from the token endpoint, so the caller's token is never resent to another host. With Keycloak, enable standard token exchange on the client named by `clientId`.
 

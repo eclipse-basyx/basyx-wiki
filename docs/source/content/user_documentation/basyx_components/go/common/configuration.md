@@ -609,7 +609,7 @@ Each `claimMappings` entry contains:
 | `delegation.tokenExchange.clientSecret` | `""` | Inline client secret. Ignored when `clientSecretPath` is set. |
 | `delegation.tokenExchange.clientSecretPath` | `""` | File containing the client secret. Takes precedence over `clientSecret` and is read again for every exchange; one trailing LF or CRLF is removed. |
 | `delegation.tokenExchange.targetAudience` | `""` | Optional `audience` parameter of the exchange request. |
-| `delegation.tokenExchange.scopes` | `[]` | Optional scopes, sent as one space-separated `scope` parameter. Whitespace around an entry is ignored, blank entries are dropped, and a value cannot contain spaces. |
+| `delegation.tokenExchange.scopes` | `[]` | Optional scopes, sent as one space-separated `scope` parameter. Whitespace around an entry is ignored, blank entries are dropped, and a value with a space is sent as two scopes. |
 | `aasxMaxPartCount` | `10000` | Maximum number of non-directory entries in an AASX package. |
 | `aasxMaxOPCMetadataSizeBytes` | `16777216` | Maximum combined expanded size of AASX OPC metadata. |
 | `aasxMaxPartExpandedSizeBytes` | `134217728` | Maximum expanded size of one AASX payload part; also limits the JSON or XML specification produced by Environment serialization, including plain JSON/XML exports. |
