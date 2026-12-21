@@ -66,7 +66,7 @@ Modbus has no security, so the interface uses a `nosec` scheme. Byte and word or
 
 ### Read a BACnet temperature
 
-Before adding this configuration, replace the walkthrough's DataLink image with a build that includes [BACnet/IP support](./protocols.md#bacnet-over-ip). Versions 0.1.0 and 0.2.0 reject `devices.bacnet`. Use a Studio build with the [BACnet editor changes](https://github.com/eclipse-basyx/basyx-studio/issues/355).
+Use DataLink 0.3.0 or later for [BACnet/IP](./protocols.md#bacnet-over-ip). Earlier versions reject `devices.bacnet`. In Studio, use a build with the [BACnet editor changes](https://github.com/eclipse-basyx/basyx-studio/pull/356).
 
 A controller at `heater.local` reports the room temperature on analog input 1. Its BACnet device instance is 1234. Add the peer and allow its UDP port in `datalink.yaml`.
 
