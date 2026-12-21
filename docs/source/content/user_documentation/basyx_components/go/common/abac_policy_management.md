@@ -333,9 +333,16 @@ active policy in the policy repository contains such a route, the service does
 not start. Correct the policy file and start the service once with
 `abac.policyFileImport` set to `always`.
 
+From BaSyx Go 1.1.8, a formula whose logical `$match` combines incompatible
+Submodel Element paths is a policy-content failure; see
+[Match of Elements in Lists](query_language.md#match-of-elements-in-lists).
+An active version that contains such a formula cannot be loaded, so clone it,
+replace that `$match` with `$and`, and activate the clone before upgrading.
+
 Validation does not detect rules that decide differently after an upgrade.
 Policies that load in earlier versions can grant or deny different requests in
-1.1.6 without a validation error; see
+1.1.6 or 1.1.8 without a validation error; see
+[Policy Review for 1.1.8](security.md#policy-review-for-118) and
 [Policy Review for 1.1.6](security.md#policy-review-for-116).
 
 Activation repeats validation. Superseding the current active version, marking

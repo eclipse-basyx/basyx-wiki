@@ -241,6 +241,31 @@ For example, this AAS Environment query selects shells whose `idShort` is `Motor
 
 With `$and` instead, the AAS must still have `idShort` equal to `MotorAAS`, but one referenced Submodel could satisfy the `$sm#idShort` condition while another supplies the matching element.
 
+### Match of Elements in Lists
+
+A logical `$match` whose comparisons read different Submodel Elements under a shared list wildcard holds when one list item satisfies all of them. This condition selects Submodels with a `Batches` item whose `id` is `B-17` and whose `status` is `released` in that same item:
+
+```json
+{
+  "$condition": {
+    "$match": [
+      { "$eq": [{ "$field": "$sme.Batches[].id#value" }, { "$strVal": "B-17" }] },
+      { "$eq": [{ "$field": "$sme.Batches[].status#value" }, { "$strVal": "released" }] }
+    ]
+  }
+}
+```
+
+For nested lists, `A[].B[].x` and `A[].B[].y` must hold in one `B` item, and a condition on `A[].z` must hold on the parent of that item. On the AAS Environment's `POST /query/shells`, the list and the `$sm` conditions must also belong to one referenced Submodel. Before BaSyx Go 1.1.8, a logical `$match` over different element paths never matched.
+
+Different element paths in one logical `$match` must share a list wildcard. BaSyx rejects the following with `422 Unprocessable Entity`:
+
+- element paths that share no list wildcard, such as `$sme.A#value` and `$sme.B#value`, or `X[].a` and `Y[].b`, and an unqualified `$sme#value` next to another element path;
+- wildcards at the same depth that address different lists, also lists after `#`, such as `A[].x#semanticId.keys[]` and `A[].y#semanticId.keys[]`;
+- a fixed index and a wildcard for the same list, such as `Batches[0].id` and `Batches[].status`.
+
+Two fixed indices, such as `Lots[].Parts[0]` and `Lots[].Parts[1]`, are allowed and read different parts of the same lot. Use `$and` for independent comparisons, or put the conditions of each list in their own `$match` under `$and`.
+
 ### Fragment Paths
 
 `$fragment` identifies a part of the returned representation, while `$field` identifies a scalar value used by a condition. The two therefore use different allowed path sets: a valid `$field` path is not automatically a valid `$fragment` path.
