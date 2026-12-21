@@ -33,6 +33,8 @@ name: starterkit
 
 After you have completed the setup process, you can download the generated configuration files.
 
+To offer further containers in the wizard step *Additional Services*, see [Adding Third-Party Services](../developer_documentation/starter_kit/third_party_services.md).
+
 Afterwards, you need to unzip the donwloaded file and run the following command inside the folder:
 
 ```bash
