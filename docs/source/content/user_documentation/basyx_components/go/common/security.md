@@ -536,8 +536,10 @@ older versions that may be activated again, for rules that:
 - use `$match` over sibling elements of one list item; such a rule can now
   grant access when one item satisfies all terms;
 - negate such a `$match`; the rule can stop granting access;
-- combine element paths in `$match` that 1.1.8 rejects; such policies no longer
-  load, see
+- combine fields in `$match` that 1.1.8 rejects, such as element paths without
+  a shared list wildcard or a `$sm` list wildcard next to an element list; such
+  policies no longer load, see
+  [Match of Elements in Lists](query_language.md#match-of-elements-in-lists) and
   [Validation, Activation, and Rejection](abac_policy_management.md#validation-activation-and-rejection).
 
 The standalone AAS, Submodel, and Concept Description Repositories now serve

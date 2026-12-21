@@ -46,7 +46,7 @@ BaSyx Go 1.1.8 expects database schema `v1.2.6`. Its patch adds the nullable col
 
 This upgrade is not compatible with rolling updates. 1.1.7 services do not start once the schema is `v1.2.6`, and 1.1.8 services do not start before it. Upgrade in this order:
 
-1. Review access rules before upgrading; see [Policy Review for 1.1.8](security.md#policy-review-for-118). The standalone AAS, Submodel, and Concept Description Repositories now serve `GET /serialization`. Without ABAC, each of them exports every AAS and Submodel whose identifier the caller knows, so enable ABAC on Repositories that callers can reach or block `/serialization` at the ingress; see [Environment Import and Export](security.md#environment-import-and-export).
+1. Review access rules before upgrading; see [Policy Review for 1.1.8](security.md#policy-review-for-118). The standalone AAS, Submodel, and Concept Description Repositories now serve `GET /serialization`. Without ABAC, each of them exports every AAS and Submodel whose identifier the caller knows and every Concept Description they reference, so enable ABAC on Repositories that callers can reach or block `/serialization` at the ingress; see [Environment Import and Export](security.md#environment-import-and-export).
 2. Stop all BaSyx services that share the database. In Kubernetes, scale every BaSyx deployment to zero.
 3. Take a restorable backup of the database.
 4. Run the 1.1.8 Configuration Service and wait until it exits successfully.
