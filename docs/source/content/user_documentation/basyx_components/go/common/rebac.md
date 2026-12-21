@@ -63,9 +63,9 @@ A ReBAC grant on a resource is not limited by ABAC fragment filters, masks, or u
 
 | Service | Covered resources |
 | --- | --- |
-| AAS Repository | Shells, asset information, thumbnails, Submodel references, AAS-scoped Submodel routes, and `/serialization` (returns `501 Not Implemented`). |
-| Submodel Repository | Submodels and all representations, SubmodelElements, attachments, operations. |
-| Concept Description Repository | Concept Descriptions. |
+| AAS Repository | Shells, asset information, thumbnails, Submodel references, AAS-scoped Submodel routes, and `/serialization`. |
+| Submodel Repository | Submodels and all representations, SubmodelElements, attachments, operations, and `/serialization`. |
+| Concept Description Repository | Concept Descriptions and `/serialization`. |
 | AAS Registry, Submodel Registry | Shell descriptors, Submodel descriptors, bulk API. |
 | Discovery | Discovery entries and lookups. |
 | AASX File Server | AASX packages and asynchronous uploads. |
