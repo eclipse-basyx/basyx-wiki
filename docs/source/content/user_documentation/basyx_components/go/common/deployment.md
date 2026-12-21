@@ -57,6 +57,8 @@ The patch needs a brief exclusive lock on `event_outbox` and waits at most five 
 
 From 1.1.6, the 1.1.8 Configuration Service applies `v1.2.5` and `v1.2.6` in one run, each in its own transaction. Follow the steps above, and also read [Upgrading to 1.1.7](#upgrading-to-117) to size the maintenance window and handle stopped patches. If the `v1.2.6` patch fails, the schema stays at `v1.2.5` with state `dirty`, and a second run applies only `v1.2.6`.
 
+BaSyx Go 1.1.8 adds `general.delegation` to choose the `Authorization` header of delegated Operation calls. Without it, services keep forwarding the caller's header; see [Delegated Call Authentication](../submodel_repository/operations.md#delegated-call-authentication).
+
 `GET /serialization` without `Accept`, or with `*/*`, now returns `application/aas+zip` instead of `application/aasx+xml`. The package content is unchanged. Clients that check the response `Content-Type` or need the old type should send `Accept: application/aasx+xml`; see [Export Selected Data](../aas_environment/usage.md#export-selected-data).
 
 ### Upgrading to 1.1.7
