@@ -438,7 +438,7 @@ During a DTR, Submodel or data transfer, a failed catalog request or contract ne
 | --- | --- | --- |
 | 400 | `INVALID_JSON` | The request body is no valid JSON |
 | 400 | `INVALID_PATH_ENCODING` | Invalid percent-encoding in the request path |
-| 400 | `EDC_ID_MISSING` | The route needs a resource ID |
+| 400 | `EDC_ID_MISSING` | The update body needs a nonempty string `@id` matching the ID in the URL. |
 | 400 | `EDC_ID_NOT_ADDRESSABLE` | The resource ID contains a `/` |
 | 400 | `EDC_ID_MISMATCH` | The `@id` of an update differs from the ID in the path |
 | 400 | `EDC_REDACTED_SECRET` | `<redacted>` can't be replaced by a stored secret |

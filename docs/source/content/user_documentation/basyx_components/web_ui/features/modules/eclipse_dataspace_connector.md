@@ -121,12 +121,14 @@ If the Submodels of the AAS can't be loaded, only the asset of the AAS can be cr
 
 #### Deleting an Asset
 
-The delete dialog lists the contracts that reference the asset. The module deletes the **asset first** and these contracts only after that succeeded:
+The delete dialog lists contracts whose `assetsSelector` explicitly names the asset ID with `=` or `in`. An empty selector covers all assets, including future ones. The module leaves that contract unchanged even when you delete the last asset.
 
-- A contract that selects only this asset is deleted.
-- A contract that offers this asset among others keeps offering the others: only this asset is removed from it. The dialog lists the assets it keeps offering.
+The module deletes the **asset first**. If the EDC refuses deletion, for example because a partner has negotiated a contract agreement for the asset, the module leaves all contracts unchanged. After a successful deletion, it reloads the contracts and checks their current selectors.
 
-The EDC refuses to delete an asset that already has a contract agreement, i.e. that a partner has negotiated; the contracts are then kept as well. If a contract can't be deleted after the asset, the dialog warns about it: it then names a missing asset, which no catalog offers. If the contracts can't be determined, the dialog says so; the asset can still be deleted, but the contracts are kept.
+- The module deletes the contract if it matches the asset by equality (`id = A`) or if no other ID is common to all the `in` criteria naming the asset.
+- Otherwise it removes the deleted ID from the `in` criteria and keeps the contract. For example, deleting `A` changes `id in [A, B]` to `id in [B]`.
+
+If the module cannot reload the contracts after deleting the asset, it warns you and skips contract changes. It also warns you if a contract update or deletion fails. Check the **Contracts** tab for references to the deleted asset.
 
 #### Secrets in Assets
 
