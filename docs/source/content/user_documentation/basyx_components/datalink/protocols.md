@@ -166,7 +166,7 @@ Check that the DataLink image includes CAN support. For a locally built image, s
 
 ### Kubernetes with the BaSyx Helm chart
 
-Use this as an overlay on the [BaSyx installation values](../../helm/installation.md#5-prepare-the-values-files). Keep the release-matched minimal profile or your existing internal certificate issuer settings. A fresh cluster with chart defaults alone expects the `internal-issuer-ca` Secret and the pods can stall on a missing volume.
+Set `BASYX_CHART_VERSION` to **3.20.0 or later** before downloading the minimal profile. Earlier versions omit DataLink. This example was tested with 3.22.0. Use it as an overlay on the [BaSyx installation values](../../helm/installation.md#5-prepare-the-values-files). Keep the release-matched minimal profile or your existing internal certificate issuer settings. A fresh cluster with chart defaults alone expects the `internal-issuer-ca` Secret and the pods can stall on a missing volume.
 
 Set `datalink.image.repository` and `datalink.image.tag` to an image with CAN support. The chart merges `datalink.config` into the generated DataLink configuration. Include all existing allowlist entries and routes because Helm replaces lists.
 
@@ -193,7 +193,13 @@ datalink:
 
 Apply the overlay last in the [Helm install command](../../helm/installation.md#7-install-the-release). Omit `--wait` and `--atomic` on the first Helm 3 install so the post-install job can initialize the database. For write-back merge the [CAN setpoint](./writing.md#can-setpoint) under `datalink.config`.
 
-Every replica that can own this mapping needs access to the gateway. Check `kubectl logs -l app.kubernetes.io/component=datalink` and the mapped value in the AAS. For Studio's mapping status and **Read once**, follow [Stage 2 with Keycloak and Studio](./kubernetes.md#stage-2-keycloak-and-basyx-studio) and grant the required roles.
+Every replica that can own this mapping needs access to the gateway. Check the mapped value in the AAS and read the logs using the context and namespace selected during installation.
+
+```bash
+kubectl --context "$BASYX_CONTEXT" -n "$BASYX_NAMESPACE" logs -l app.kubernetes.io/component=datalink
+```
+
+For Studio's mapping status and **Read once**, follow [Stage 2 with Keycloak and Studio](./kubernetes.md#stage-2-keycloak-and-basyx-studio) and grant the required roles.
 
 ## EtherNet/IP
 
