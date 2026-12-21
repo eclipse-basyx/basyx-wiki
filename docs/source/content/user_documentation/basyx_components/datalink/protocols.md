@@ -1,21 +1,24 @@
 # Protocols
 
-DataLink reads device sources over HTTP, MTConnect, MQTT, Modbus TCP, CAN, EtherNet/IP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. MTConnect is read-only. For the other bindings, see [writing to assets](./writing.md).
+The supplemental semantic ID of the AID interface selects the binding. MTConnect is read-only. For the other bindings, see [writing to assets](./writing.md).
 
-| Binding | How DataLink reads |
-|---|---|
-| HTTP | polled with `GET` |
-| [MTConnect](#mtconnect) | polled by data item ID in the XML returned by `GET …/current` |
-| MQTT | subscribed |
-| Modbus TCP | polled |
-| OPC UA | subscribed if the property is `observable`, else polled |
-| [CAN](#can) | subscribes to a frame ID through SocketCAN or socketcand |
-| [EtherNet/IP](#ethernetip) | polled by Logix tag or CIP attribute |
-| [Siemens S7](#siemens-s7) | polled by absolute address |
-| BACnet/IP | polled with `ReadProperty` or subscribed with `SubscribeCOV` |
-| SNMP | polled with `GET`; traps are not supported |
-| IO-Link | polled through the REST API of the IO-Link master |
-| AAS source | polled with `GET .../$value`; in a mapping that writes to devices, read on update events instead |
+The versions below are the first DataLink releases that can read each source. Studio ships separately. For the new protocols, the Studio links identify the editor changes needed to configure them.
+
+| Source | DataLink | How DataLink reads | Studio change |
+|---|---|---|---|
+| [HTTP](#http) | 0.1.0 | Poll with `GET` | |
+| [MQTT](#mqtt) | 0.1.0 | Subscribe to a topic | |
+| [Modbus TCP](#modbus-tcp) | 0.1.0 | Poll coils, inputs or registers | |
+| [OPC UA](#opc-ua) | 0.1.0 | Subscribe if `observable`, otherwise poll | |
+| [AAS element](#aas-sources) | 0.1.0 | Poll with `GET …/$value`. Device write mappings read on update events. | |
+| [BACnet/IP](#bacnet-over-ip) | 0.3.0 | Poll with `ReadProperty` or subscribe with `SubscribeCOV` | [#356](https://github.com/eclipse-basyx/basyx-studio/pull/356) |
+| [CAN](#can) | 0.3.0 | Subscribe to a frame ID via SocketCAN or socketcand | [#370](https://github.com/eclipse-basyx/basyx-studio/pull/370) |
+| [EtherNet/IP](#ethernetip) | 0.3.0 | Poll a Logix tag or CIP attribute | [#364](https://github.com/eclipse-basyx/basyx-studio/pull/364) |
+| [IO-Link](#io-link) | 0.3.0 | Poll through the master's REST API | [#347](https://github.com/eclipse-basyx/basyx-studio/pull/347) |
+| [MTConnect](#mtconnect) | 0.3.0 | Poll the agent's XML `/current` snapshot by data item ID | [#362](https://github.com/eclipse-basyx/basyx-studio/pull/362) |
+| [Siemens S7](#siemens-s7) | 0.3.0 | Poll absolute addresses | [#360](https://github.com/eclipse-basyx/basyx-studio/pull/360) |
+| [SNMP](#snmp) | 0.3.0 | Poll OIDs with `GET`. Traps are unsupported. | [#346](https://github.com/eclipse-basyx/basyx-studio/pull/346) |
+| [Sparkplug B](#sparkplug-b) | 0.3.0 | Subscribe to MQTT device metrics | [#358](https://github.com/eclipse-basyx/basyx-studio/pull/358) |
 
 ## Polling
 
@@ -41,7 +44,7 @@ The `base` must be `http` or `https`. The form must use `htv_methodName` `GET`, 
 
 ## MTConnect
 
-Use builds of [DataLink](https://github.com/eclipse-basyx/basyx-datalink/issues/49) and [Studio](https://github.com/eclipse-basyx/basyx-studio/issues/361) that include MTConnect. DataLink 0.2.0 predates this BaSyx extension to AID 1.2.
+MTConnect is a read-only BaSyx extension to AID 1.2 in DataLink 0.3.0 and later.
 
 ### Read a spindle speed
 
@@ -62,7 +65,7 @@ DataLink holds one connection per broker and credential, and subscriptions of al
 
 ### Sparkplug B
 
-Use builds of DataLink and Studio that include [Sparkplug B support](https://github.com/eclipse-basyx/basyx-datalink/issues/48). The DataLink 0.2.0 image predates this feature.
+DataLink 0.3.0 adds Sparkplug B device metrics to the MQTT binding.
 
 To read a boiler temperature, add an MQTT interface in Studio with the broker as its base, for example `mqtt://broker.plant.example.com`. Allow `broker.plant.example.com` on port `1883` in DataLink's [network allowlist](./configuration.md). Create a top-level property named `RoomTemperature` with these settings.
 
@@ -124,7 +127,7 @@ Channel security comes from `uav_channelsec` in the AID:
 
 ## CAN
 
-Use builds that include [DataLink #45](https://github.com/eclipse-basyx/basyx-datalink/issues/45) and [Studio #369](https://github.com/eclipse-basyx/basyx-studio/issues/369). The CAN binding in AID 1.2 uses a frame identifier. DataLink ignores the endpoint base. The operator chooses which bus each identifier can reach.
+DataLink 0.3.0 adds the CAN binding of AID 1.2. The frame identifier selects the message. DataLink ignores the endpoint base. The operator chooses which bus each identifier can reach.
 
 ### Read two signals from one frame
 
@@ -162,13 +165,13 @@ devices:
       gateway: can-gw.plant.example:29536
 ```
 
-Check that the DataLink image includes CAN support. For a locally built image, set the Compose service's `image` to your tag and change its `pull_policy` from `always` to `never`. Start the stack with `docker compose up -d`. After editing the mounted configuration, run `docker compose restart datalink` and check `docker compose logs datalink`.
+Set `services.datalink.image` in the Compose file to `eclipsebasyx/datalink:0.3.0`. For a locally built image, set the Compose service's `image` to your tag and change its `pull_policy` from `always` to `never`. Start the stack with `docker compose up -d`. After editing the mounted configuration, run `docker compose restart datalink` and check `docker compose logs datalink`.
 
 ### Kubernetes with the BaSyx Helm chart
 
 Set `BASYX_CHART_VERSION` to **3.20.0 or later** before downloading the minimal profile. Earlier versions omit DataLink. This example was tested with 3.22.0. Use it as an overlay on the [BaSyx installation values](../../helm/installation.md#5-prepare-the-values-files). Keep the release-matched minimal profile or your existing internal certificate issuer settings. A fresh cluster with chart defaults alone expects the `internal-issuer-ca` Secret and the pods can stall on a missing volume.
 
-Set `datalink.image.repository` and `datalink.image.tag` to an image with CAN support. The chart merges `datalink.config` into the generated DataLink configuration. Include all existing allowlist entries and routes because Helm replaces lists.
+Chart 3.22.0 defaults to DataLink 0.2.0. The overlay selects 0.3.0 for CAN. If you use `datalink.image.digest`, update the digest too because it takes precedence over the tag. The chart merges `datalink.config` into the generated DataLink configuration. Include all existing allowlist entries and routes because Helm replaces lists.
 
 ```yaml
 eventing:
@@ -178,6 +181,8 @@ aasEnvironment:
   enabled: true
 datalink:
   enabled: true
+  image:
+    tag: "0.3.0"
   config:
     allowlist:
       - host: can-gw.plant.example
@@ -203,7 +208,7 @@ For Studio's mapping status and **Read once**, follow [Stage 2 with Keycloak and
 
 ## EtherNet/IP
 
-Use builds of [DataLink](https://github.com/eclipse-basyx/basyx-datalink/issues/47) and [Studio](https://github.com/eclipse-basyx/basyx-studio/issues/363) that include the EtherNet/IP extension. This BaSyx extension adds the supplemental semantic ID `https://eclipse.dev/basyx/datalink/ethernetip` to an AID 1.2 interface.
+DataLink 0.3.0 adds EtherNet/IP as a BaSyx extension to AID 1.2. Use the supplemental semantic ID `https://eclipse.dev/basyx/datalink/ethernetip` on the interface.
 
 ### Read a Logix tag or a CIP attribute
 
@@ -236,7 +241,7 @@ A Logix controller packs BOOL arrays into 32-bit words. You cannot address their
 
 ## Siemens S7
 
-Use builds of [DataLink](https://github.com/eclipse-basyx/basyx-datalink/issues/46) and [Studio](https://github.com/eclipse-basyx/basyx-studio/issues/359) that include Siemens S7. DataLink 0.2.0 predates this extension. BaSyx adds the supplemental semantic ID `https://eclipse.dev/basyx/datalink/s7` to an AID 1.2 interface.
+DataLink 0.3.0 adds Siemens S7 as a BaSyx extension to AID 1.2. Use the supplemental semantic ID `https://eclipse.dev/basyx/datalink/s7` on the interface.
 
 ### Read a temperature
 
@@ -273,7 +278,7 @@ The PLC determines which addresses are accessible. If a STRING exceeds the negot
 
 ## BACnet over IP
 
-Use a DataLink build that includes [BACnet support](https://github.com/eclipse-basyx/basyx-datalink/pull/55). The 0.2.0 image predates this binding.
+BACnet/IP requires DataLink 0.3.0 or later.
 
 In AID 1.2, a BACnet interface has the supplemental semantic ID `http://www.w3.org/2022/bacnet`. The base `bacnet://1234` names device instance 1234. Map that number to a UDP peer in [`devices.bacnet`](./configuration.md). The placeholder `.this` also needs a mapping. DataLink accepts a host or IPv4 address directly, for example `bacnet://heater.local`. The default UDP port is 47808. In both cases the peer must be on the allowlist.
 

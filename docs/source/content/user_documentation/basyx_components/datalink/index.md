@@ -1,12 +1,20 @@
 # BaSyx DataLink
 
-BaSyx DataLink keeps the values in your Asset Administration Shells in step with your assets. It reads values from devices over HTTP, MTConnect, MQTT, Modbus TCP, CAN, EtherNet/IP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link, can compute new values from them in Lua, and writes the results to submodel elements. From version 0.2.0, it can also write values from the AAS to devices, once you allow it.
+BaSyx DataLink keeps values in your Asset Administration Shells in sync with your devices. It reads device data, optionally transforms it in Lua and writes the results to submodel elements. Since 0.2.0, you can also allow mappings to write to devices.
+
+DataLink 0.3.0 adds BACnet/IP, CAN, EtherNet/IP, IO-Link, MTConnect, Siemens S7, SNMP and Sparkplug B over MQTT. Check the [protocol table](./protocols.md) for the version each example needs.
 
 DataLink is written in Go and succeeds the archived [BaSyx DataBridge](../databridge/index.md). The source code is in [eclipse-basyx/basyx-datalink](https://github.com/eclipse-basyx/basyx-datalink), and the image is [eclipsebasyx/datalink](https://hub.docker.com/r/eclipsebasyx/datalink) on Docker Hub.
 
 ```{warning}
 DataLink is at version 0.x. Expect breaking changes between releases, and test it carefully before you rely on it in production.
 ```
+
+## Upgrading from 0.2.0
+
+Device writes remain off by default. If you have entries in `devices.writes.allow`, review the mappings that read AAS values before upgrading. In 0.3.0, a mapping can forward a value another mapping wrote to the AAS. For example, a reading from one asset can now control a fan on another asset.
+
+The [loop check](./writing.md#what-datalink-writes) treats all interfaces of one AID as the same asset. It only sees mappings on the same replica. Check for [loops between AIMCs on different replicas](./scaling.md#how-replicas-share-the-work). Within one AIMC, cycles through the same HTTP URL or MQTT broker and topic now make a mapping invalid even if the read and write use separate property definitions.
 
 ## How It Works
 

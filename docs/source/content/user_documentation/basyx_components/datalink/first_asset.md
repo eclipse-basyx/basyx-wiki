@@ -14,11 +14,11 @@ You need:
 
 The quickest way is the [BaSyx starter kit](https://github.com/eclipse-basyx/basyx-starter-kit). Turn on DataLink in the wizard step *Asset Connections* and enter the device as an allowlist entry, such as `192.168.10.20:4840`. The downloaded setup then has:
 
-* a `datalink` service with the image `eclipsebasyx/datalink:0.1.0` and the admin API on `127.0.0.1:8095`,
+* a `datalink` service with the image `eclipsebasyx/datalink:latest` and the admin API on `127.0.0.1:8095`,
 * `datalink/datalink.yaml`, which points DataLink to the AAS Environment and holds your allowlist,
 * `datalink/admin-token`, a random admin token.
 
-Unpack the download and start it:
+Unpack the download. To use the version in this guide, set `services.datalink.image` in the Compose file to `eclipsebasyx/datalink:0.3.0`. Then start the stack.
 
 ```bash
 docker compose up -d
@@ -31,7 +31,7 @@ To add DataLink to a Compose file of your own, add a service next to the AAS Env
 ```yaml
 services:
   datalink:
-    image: eclipsebasyx/datalink:0.1.0
+    image: eclipsebasyx/datalink:0.3.0
     command: ["-config", "/etc/datalink/datalink.yaml"]
     ports:
       - "127.0.0.1:8095:8081"
