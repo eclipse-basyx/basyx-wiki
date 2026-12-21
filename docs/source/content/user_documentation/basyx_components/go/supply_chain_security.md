@@ -25,6 +25,8 @@ For each BaSyx Go service image, the release pipeline produces:
 - A release supply-chain manifest JSON.
 - OCI image labels for traceability, including source repository, commit SHA, and version.
 
+From 1.1.8, each service image also contains `LICENSE` and `NOTICE.md` under `/licenses`, and the license and notice files of Go and the modules built into the service under `/licenses/third-party`.
+
 The pipeline also verifies the Syft installer by using Cosign-signed checksum manifests before generating exported SBOM files.
 
 ## Supported Images

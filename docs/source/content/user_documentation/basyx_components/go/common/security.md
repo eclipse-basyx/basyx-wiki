@@ -14,9 +14,9 @@ To try BaSyx authentication and access control, choose an example setup:
 
 | Example | Identity provider and setup |
 | --- | --- |
-| [BaSyx Secured Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxSecuredExample) | Local Keycloak with separate BaSyx components, ABAC rules, and admin, read-only, and anonymous access scenarios. |
-| [BaSyx Ory Hydra Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxOryHydraExample) | Local Hydra and Kratos with the combined AAS Environment, JWT access tokens, and provider claim mappings. |
-| [BaSyx Entra ID Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxEntraIDExample) | An external Microsoft Entra ID tenant with app registrations, API audiences, and delegated or app-only permissions. |
+| [BaSyx Secured Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/BaSyxSecuredExample) | Local Keycloak with separate BaSyx components, ABAC rules, and admin, read-only, and anonymous access scenarios. |
+| [BaSyx Ory Hydra Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/BaSyxOryHydraExample) | Local Hydra and Kratos with the combined AAS Environment, JWT access tokens, and provider claim mappings. |
+| [BaSyx Entra ID Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/BaSyxEntraIDExample) | An external Microsoft Entra ID tenant with app registrations, API audiences, and delegated or app-only permissions. |
 ```
 
 ## Security Model
@@ -524,6 +524,60 @@ A standalone Repository evaluates its own rules for all three types on `/seriali
 Exports apply READ formulas and field/element filters in JSON, XML, and AASX. Attachments and thumbnails also require authorization and visible model references. Missing or inaccessible explicitly selected AASs or Submodels abort the export with `404`. Unreadable referenced Concept Descriptions are omitted. A caller without permission to use the endpoint receives `403`.
 
 Imports require CREATE for new objects and UPDATE for existing ones. New attachment or thumbnail content requires CREATE even when its AAS or Submodel already exists. Replacing stored content requires UPDATE. A denial returns `403`, and nothing from the upload is stored. `POST /upload-async` is authorized like `/upload`, and only the uploader can read its status and result. See [Re-import and Failure Behavior](../aas_environment/usage.md#re-import-and-failure-behavior).
+
+### Policy Review for 1.1.8
+
+BaSyx Go 1.1.8 changes how a logical `$match` in a formula evaluates Submodel
+Elements in lists; see
+[Match of Elements in Lists](query_language.md#match-of-elements-in-lists).
+Before upgrading, review policy files and the policy repository, including
+older versions that may be activated again, for rules that:
+
+- use `$match` over sibling elements of one list item; such a rule can now
+  grant access when one item satisfies all terms;
+- negate such a `$match`; the rule can stop granting access;
+- combine fields in `$match` that 1.1.8 rejects, such as element paths without
+  a shared list wildcard or a `$sm` list wildcard next to an element field with
+  a list wildcard, also after `#`; such
+  policies no longer load, see
+  [Match of Elements in Lists](query_language.md#match-of-elements-in-lists) and
+  [Validation, Activation, and Rejection](abac_policy_management.md#validation-activation-and-rejection).
+
+The standalone AAS, Submodel, and Concept Description Repositories now serve
+`/serialization` and evaluate their own rules for all three types. Give them
+the same rules for `$aas`, `$sm`, and `$cd`; see
+[Environment Import and Export](#environment-import-and-export).
+
+A `PUT` of a Submodel Element that changes its `idShort` is checked against the
+renamed path after the write. It succeeds when the renamed element matches the
+rules and returns `403` otherwise. Earlier versions answered `500`.
+
+### Security Fixes in 1.1.7
+
+BaSyx Go 1.1.7 fixed the following access-control vulnerabilities. Each
+advisory lists the affected versions. Upgrade deployments that use ABAC. The
+changelog lists these fixes in the Security section of v1.1.8, where their
+entries were added after the 1.1.7 release.
+
+- [CVE-2026-146853](https://github.com/eclipse-basyx/basyx-go-components/security/advisories/GHSA-8j8w-v7v6-7cr5): collection pagination checks READ
+  policies for cursor anchors and for paged Shell Submodel references.
+- [CVE-2026-147461](https://github.com/eclipse-basyx/basyx-go-components/security/advisories/GHSA-m435-666m-qc6g): child-collection reads return the
+  same `404` for a hidden and a missing parent, without a cache validator.
+- [CVE-2026-149234](https://github.com/eclipse-basyx/basyx-go-components/security/advisories/GHSA-rxjf-p8v6-7f5j): the Registry authorizes and
+  deletes the same embedded Submodel Descriptor when stored siblings share an
+  identifier.
+- [CVE-2026-149714](https://github.com/eclipse-basyx/basyx-go-components/security/advisories/GHSA-w487-5hgq-jghg): conditional Shell and Submodel
+  write denials use the same response for a missing and a hidden target.
+- [CVE-2026-149715](https://github.com/eclipse-basyx/basyx-go-components/security/advisories/GHSA-gm52-qwv4-vqmm): nested READ results apply field
+  masks to path listings, generated semantic references, and nested fields.
+- [CVE-2026-149716](https://github.com/eclipse-basyx/basyx-go-components/security/advisories/GHSA-6c4j-gggf-pj68): dated Digital Product Passport
+  reads no longer return the current passport.
+- [CVE-2026-149717](https://github.com/eclipse-basyx/basyx-go-components/security/advisories/GHSA-25hj-g585-g7vc): Discovery evaluates conditional
+  write policies against the asset links that a change affects.
+
+Deployments that copied the CatenaXample Submodel Repository rules from an
+earlier version do not filter Submodel Elements; see the
+[Digital Twin Registry](../digital_twin_registry/index.md) note on CatenaXample.
 
 ### Policy Review for 1.1.6
 

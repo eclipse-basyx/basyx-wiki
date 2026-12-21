@@ -96,7 +96,7 @@ The shared Eventing URL settings are preferred. Feed-specific compatibility sett
 
 ## REST Event Feed
 
-The Event Feed retains events in PostgreSQL and does not require an external message broker. The [Event Feed example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxEventFeedExample) provides a runnable local setup for normal Submodel changes and PCN notifications.
+The Event Feed retains events in PostgreSQL and does not require an external message broker. The [Event Feed example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/BaSyxEventFeedExample) provides a runnable local setup for normal Submodel changes and PCN notifications.
 
 ### Enable the Event Feed
 
@@ -190,6 +190,8 @@ Failed publications remain pending and are retried with exponential backoff and 
 
 BaSyx preserves order per mutated AAS or Submodel. A failed event blocks later events for that entity while unrelated entities can progress; there is no global event order. Broker acknowledgements can be followed by a process or database failure before queue cleanup, so the same event can be delivered again with the same `id`.
 
+A worker claims pending events in a short database transaction and does not hold a database connection while it waits for the broker. A claim expires after 30 seconds. If a worker stops during a delivery, another worker or replica retries the event after that time.
+
 The REST Event Feed uses separate retained storage. Reading the feed does not acknowledge broker deliveries, and feed retention does not expire pending broker events.
 
 ## MQTT 5
@@ -228,7 +230,7 @@ eventing:
 
 The AAS Environment uses the same logical AAS Repository and Submodel Repository topic names.
 
-QoS 1 and 2 wait for broker acknowledgement. QoS 0 has no broker acknowledgement and therefore provides weaker delivery behavior. See the runnable [MQTT example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxMQTTExample).
+QoS 1 and 2 wait for broker acknowledgement. QoS 0 has no broker acknowledgement and therefore provides weaker delivery behavior. See the runnable [MQTT example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/BaSyxMQTTExample).
 
 ## Kafka
 
@@ -256,13 +258,17 @@ eventing:
 | `eventing.kafka.producerBatchMaxBytes` | `0` uses the client default; align larger values with broker and topic limits. |
 | `eventing.kafka.tlsEnabled`, `caFile`, `certificateFile`, `keyFile` | TLS and optional mutual-TLS settings. |
 | `eventing.kafka.saslMechanism` | Empty disables SASL; supports `PLAIN`, `SCRAM-SHA-256`, and `SCRAM-SHA-512`. |
-| `eventing.kafka.username`, `password` | Required when SASL is enabled; file-based alternatives are also supported. |
+| `eventing.kafka.username`, `password` | Required when SASL is enabled; `usernameFile` and `passwordFile` are mounted-file alternatives. |
 
 Kafka record values contain the structured CloudEvent and use `content-type: application/cloudevents+json`. Records use the key `aas_history:<AAS ID>` or `submodel_history:<Submodel ID>`; related asset and PCN events share their parent entity's key. Events for one entity therefore use the same partition and remain ordered while the topic's partition count is stable. There is no ordering guarantee across partitions. Kafka requires acknowledgement from all in-sync replicas before BaSyx marks a publication as delivered.
 
+A Kafka worker can send the events of up to eight entities in one claim and keeps the order of events for each entity.
+
+BaSyx checks `usernameFile` and `passwordFile` at startup and reads them again on each SASL authentication attempt. To rotate credentials, replace the files at the same paths. Existing connections continue until Kafka requests reauthentication or the client reconnects, and pending events are delivered with the new credentials without a restart. If a file is missing or empty during rotation, authentication fails and the events stay pending until the file is corrected. Changing inline `username` or `password` values still requires a restart.
+
 After Kafka acknowledges publication, the BaSyx outbox is no longer a replay store for that event. Configure Kafka topic retention for the replay period your consumers require. Log compaction can remove earlier events that use the same entity key.
 
-See the runnable [Kafka example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxKafkaExample).
+See the runnable [Kafka example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/BaSyxKafkaExample).
 
 ## AMQP 1.0
 
@@ -292,9 +298,44 @@ eventing:
 
 Messages use `application/cloudevents+json` and are marked durable, but durable storage also depends on the broker configuration, including durable queues and appropriate replication. Only an AMQP `Accepted` outcome completes a publication; other or ambiguous outcomes are retried. BaSyx preserves per-entity queue order, but broker redelivery and consumer concurrency can affect observed processing order.
 
+Each backend instance opens one AMQP connection per sink in the background at startup, also while the outbox is empty, so the connection appears in RabbitMQ before the first event. A broker outage does not stop startup or model writes. After a disconnect or a failed attempt, BaSyx reconnects with exponential backoff and jitter from one second up to one minute, and workers do not claim new events during the backoff. Connection attempts time out after five seconds and delivery attempts after ten seconds.
+
+A delivery timeout keeps the connection open. If the timeout interrupts a send, BaSyx detaches the sender first and closes the connection only when the broker does not confirm the detach within one second. BaSyx also closes and reopens the connection when 64 deliveries remain unconfirmed. A rejected destination, such as a missing queue, uses the event's retry schedule and does not affect other destinations on the same connection. A message larger than the size limit negotiated with the broker fails with `AMQP-PUBLISH-SIZE`.
+
 Multiple consumers of the same queue share its messages. If each application must receive every event, use separate broker destinations for the applications. With RabbitMQ, publish to an exchange and provision a separate bound queue for each application.
 
-This transport implements AMQP 1.0, not AMQP 0-9-1. The runnable [AMQP/RabbitMQ example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxAMQPExample) shows the required RabbitMQ setup.
+This transport implements AMQP 1.0, not AMQP 0-9-1. The runnable [AMQP/RabbitMQ example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/BaSyxAMQPExample) shows the required RabbitMQ setup.
+
+### Recover Pending AMQP Deliveries
+
+Pending events keep the address that was configured when they were queued. Changing `eventing.amqp.address` affects only new events. To deliver events that were queued with a wrong address, use the `amqpoutbox` command. Provision the correct destination, fix the address on all replicas, keep the original `sinkId`, and check that the consumers of the new destination may receive the old events.
+
+BaSyx Go publishes no image or release binary for `amqpoutbox`. Build it from the source tag of the running release; a binary from another revision can change deliveries while a worker sends them:
+
+```bash
+git checkout v1.1.8
+go build -o amqpoutbox ./cmd/amqpoutbox
+```
+
+The command connects to PostgreSQL with the connection string in `BASYX_OUTBOX_DSN` and uses that role's privileges directly. Supply the connection string from a protected secret source and grant only the following privileges on `event_outbox` to a trusted operator role:
+
+- all commands: `SELECT` on `sink_id`, `routing`, `seq`, `event_id`, and `attempts`;
+- `retry` and `discard`: also `SELECT` on `claim_id` and `next_attempt_at`;
+- `retry`: also `UPDATE` on `routing`, `attempts`, `next_attempt_at`, and `claim_id`;
+- `discard`: also `DELETE`. This allows deleting any row of the table, so keep it in a separate role.
+
+Preview the events of the sink `amqp` that were queued for the wrong address, then send them to the corrected one:
+
+```bash
+./amqpoutbox preview amqp /queues/missing
+./amqpoutbox retry amqp /queues/missing /queues/basyx.events
+```
+
+Each command selects up to 100 matching events in queue order and lists their event IDs. `retry` and `discard` then ask for the phrase they show, such as `RETRY 3`. Any other input, or Enter without a phrase, cancels without a change. No transaction stays open at the prompt. If one of the selected events is claimed by a worker, removed, or rerouted when you confirm, the command cancels the whole batch; preview again in that case.
+
+`retry` resets the attempt count and makes the events due immediately. The normal worker then delivers them with their original IDs and per-entity order and can deliver a duplicate if an earlier acknowledgement was lost. `Committed` confirms the database change. If no event matches, the command exits without a prompt.
+
+`./amqpoutbox discard amqp /queues/missing` removes the selected events permanently after you type the phrase it shows, such as `DISCARD 3`. Preview and write each time out after 30 seconds. Run the command again while more events remain.
 
 ## Security
 
@@ -308,7 +349,7 @@ With ABAC enabled, callers need `READ` access to the feed and schema routes. AAS
 
 ## Advanced Broker Operations
 
-Each configured broker transport has an independent queue identified by its `sinkId`; transports used together must have distinct IDs. Replicas sharing a database should use the same sink ID and destination settings, while MQTT client IDs must remain unique per process. Drain pending deliveries before changing a sink ID, broker, topic, address, or other routing setting.
+Each configured broker transport has an independent queue identified by its `sinkId`; transports used together must have distinct IDs. Replicas sharing a database should use the same sink ID and destination settings, while MQTT client IDs must remain unique per process. Drain pending deliveries before changing a sink ID, broker, topic, address, or other routing setting. To recover events queued with a wrong AMQP address, see [Recover Pending AMQP Deliveries](#recover-pending-amqp-deliveries).
 
 Broker retries start after approximately one second and back off to at most one minute. Re-enabling the same sink resumes its pending queue.
 

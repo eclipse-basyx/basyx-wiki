@@ -241,6 +241,35 @@ For example, this AAS Environment query selects shells whose `idShort` is `Motor
 
 With `$and` instead, the AAS must still have `idShort` equal to `MotorAAS`, but one referenced Submodel could satisfy the `$sm#idShort` condition while another supplies the matching element.
 
+### Match of Elements in Lists
+
+A logical `$match` whose comparisons read different Submodel Elements under a shared list wildcard holds when one list item satisfies all of them. This condition selects Submodels with a `Batches` item whose `id` is `B-17` and whose `status` is `released` in that same item:
+
+```json
+{
+  "$condition": {
+    "$match": [
+      { "$eq": [{ "$field": "$sme.Batches[].id#value" }, { "$strVal": "B-17" }] },
+      { "$eq": [{ "$field": "$sme.Batches[].status#value" }, { "$strVal": "released" }] }
+    ]
+  }
+}
+```
+
+For nested lists, `A[].B[].x` and `A[].B[].y` must hold in one `B` item, and a condition on `A[].z` must hold on the parent of that item. On the AAS Environment's `POST /query/shells`, the list and the `$sm` conditions must also belong to one referenced Submodel. Before BaSyx Go 1.1.8, a logical `$match` that compared two different named element paths, such as the example above, never matched.
+
+Different element paths in one logical `$match` must share a list wildcard. BaSyx rejects the following with `422 Unprocessable Entity`:
+
+- element paths that share no list wildcard, such as `$sme.A#value` and `$sme.B#value`, or `X[].a` and `Y[].b`, and an unqualified `$sme#value` next to another element path;
+- wildcards at the same depth that address different lists, also lists after `#`, such as `A[].x#semanticId.keys[]` and `A[].y#semanticId.keys[]`;
+- a fixed index and a wildcard for the same list, such as `Batches[0].id` and `Batches[].status`;
+- two different selectors for one list after `#` of the same element, such as `A[].x#semanticId.keys[0].type` and `A[].x#semanticId.keys[1].value`;
+- a list wildcard in a field outside `$sme`, such as `$sm#semanticId.keys[].value`, next to an element field with a list wildcard, also one after `#` such as `$sme.Marker#semanticId.keys[].value`.
+
+BaSyx expands two shorthands in every field before these checks. `#semanticId` without `keys` reads as `#semanticId.keys[0]`, a fixed index. `#supplementalSemanticIds` without a selector, bare or followed by `.`, reads as `#supplementalSemanticIds[]`, a list wildcard. For example, `$sme.Parts[].Serial#supplementalSemanticIds.keys[0].value` and `$sme.Parts[].Owner#supplementalSemanticIds.keys[0].value` address two different lists at the same depth and are rejected, and `$sm#supplementalSemanticIds.keys[0].value` counts as a wildcard outside `$sme`.
+
+Two fixed indices in the element path, such as `Lots[].Parts[0]` and `Lots[].Parts[1]`, are allowed and read different parts of the same lot. Use `$and` for independent comparisons, or put the conditions of each list in their own `$match` under `$and`. Such a rewrite can select other resources than the rejected `$match` did in earlier versions.
+
 ### Fragment Paths
 
 `$fragment` identifies a part of the returned representation, while `$field` identifies a scalar value used by a condition. The two therefore use different allowed path sets: a valid `$field` path is not automatically a valid `$fragment` path.
@@ -312,7 +341,7 @@ Select AAS Descriptors by an embedded Submodel Descriptor field:
 
 The first request is valid for `/query/submodels`. The second is valid for `/query/shell-descriptors`. A field root valid for one endpoint is not automatically valid for another.
 
-For additional query examples, see the [Query Language Examples](https://github.com/eclipse-basyx/basyx-go-components/blob/v1.1.6/docu/query_language/examples.md) in the BaSyx Go repository.
+For additional query examples, see the [Query Language Examples](https://github.com/eclipse-basyx/basyx-go-components/blob/v1.1.8/docu/query_language/examples.md) in the BaSyx Go repository.
 
 ## Results and Pagination
 

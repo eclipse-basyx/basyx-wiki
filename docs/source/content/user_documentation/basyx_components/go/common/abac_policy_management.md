@@ -44,7 +44,7 @@ The service also needs a readable OIDC trustlist. See
 defaults, environment-variable aliases, and file-mount guidance.
 
 ```{note}
-The [BaSyx History Audit Guarded Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.6/examples/BaSyxHistoryAuditGuardedExample) provides a runnable AAS Environment with the protected ABAC management API enabled, startup policy import, and policy-activation evidence in a local MinIO Object Lock backend.
+The [BaSyx History Audit Guarded Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/BaSyxHistoryAuditGuardedExample) provides a runnable AAS Environment with the protected ABAC management API enabled, startup policy import, and policy-activation evidence in a local MinIO Object Lock backend.
 ```
 
 ### Policy Scope
@@ -333,9 +333,19 @@ active policy in the policy repository contains such a route, the service does
 not start. Correct the policy file and start the service once with
 `abac.policyFileImport` set to `always`.
 
+From BaSyx Go 1.1.8, a formula whose logical `$match` combines incompatible
+Submodel Element paths is a policy-content failure; see
+[Match of Elements in Lists](query_language.md#match-of-elements-in-lists).
+An active version that contains such a formula cannot be loaded, so clone it,
+replace that `$match` with `$and`, and activate the clone before upgrading.
+The rewritten rule can grant or deny other requests than the rejected `$match`
+did in earlier versions, in either direction. Check what the new rule allows
+before you activate it.
+
 Validation does not detect rules that decide differently after an upgrade.
 Policies that load in earlier versions can grant or deny different requests in
-1.1.6 without a validation error; see
+1.1.6 or 1.1.8 without a validation error; see
+[Policy Review for 1.1.8](security.md#policy-review-for-118) and
 [Policy Review for 1.1.6](security.md#policy-review-for-116).
 
 Activation repeats validation. Superseding the current active version, marking
