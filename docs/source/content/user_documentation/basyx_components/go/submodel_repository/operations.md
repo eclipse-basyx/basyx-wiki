@@ -40,6 +40,46 @@ If the service name, port, or Compose network address changes, update the qualif
 
 Delegated Operation responses are limited by `general.delegatedOperationResponseMaxSizeBytes` or `GENERAL_DELEGATEDOPERATIONRESPONSEMAXSIZEBYTES`. The default is 1 MiB (`1048576` bytes) and applies to synchronous and asynchronous delegation. Increase the limit only when required by the expected result size because delegated responses are buffered in memory.
 
+### Delegated Call Authentication
+
+`general.delegation.authMode` (`GENERAL_DELEGATION_AUTHMODE`) decides which `Authorization` header the Repository sends to the delegation endpoint. It applies to synchronous and asynchronous invocation, including the `$value` routes.
+
+- `forward` sends the caller's `Authorization` header unchanged. An empty `authMode` without any `general.delegation.tokenExchange` setting also means `forward`, so existing deployments keep their behavior.
+- `none` sends no `Authorization` header.
+- `exchange` exchanges the caller's bearer token for a new access token with OAuth 2.0 Token Exchange ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693.html)) and sends `Bearer <exchanged token>`.
+
+```yaml
+general:
+  delegation:
+    authMode: exchange
+    tokenExchange:
+      tokenEndpoint: "https://idp.example.com/realms/basyx/protocol/openid-connect/token"
+      clientId: "basyx-submodel-repository"
+      clientSecretPath: "/run/secrets/token-exchange-client-secret"
+      targetAudience: "delegation-target"
+      scopes:
+        - "operation:invoke"
+```
+
+The environment variables are `GENERAL_DELEGATION_TOKENEXCHANGE_TOKENENDPOINT`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTID`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRET`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH`, `GENERAL_DELEGATION_TOKENEXCHANGE_TARGETAUDIENCE` and `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES`. Separate several scopes in `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES` with commas, for example `read,invoke`.
+
+The service refuses to start in these cases:
+
+- `tokenExchange` settings are present and `authMode` is empty, `forward` or `none`;
+- `authMode` has a value other than `forward`, `exchange` or `none`;
+- in `exchange` mode, `tokenEndpoint` is not an absolute `https` URL, or it contains user info;
+- in `exchange` mode, `clientId` is empty, or neither `clientSecretPath` nor `clientSecret` provides a non-empty secret.
+
+In `exchange` mode, the Repository posts a form to `tokenEndpoint` and authenticates with HTTP Basic authentication using `clientId` and the client secret. The form sets the caller's token as `subject_token` and requests an access token (`urn:ietf:params:oauth:token-type:access_token`). `targetAudience` is sent as `audience` and `scopes` as a space-separated `scope`. Both are optional and are left out when empty. The Repository accepts only a `200 OK` response whose `issued_token_type` is an access token and whose `token_type` is `Bearer`. It does not follow redirects from the token endpoint, so the caller's token is never resent to another host.
+
+There is no fallback to `forward`. If the caller sends no bearer token, or the exchange fails, the invocation stops before the delegation endpoint is contacted. Synchronous invocation then returns `502 Bad Gateway`. Asynchronous invocation produces a failed `OperationResult`.
+
+When `clientSecretPath` is set, the secret is read from that file, even if `clientSecret` is also set. The file is read again for every exchange, so a rotated secret takes effect without a restart. One trailing LF or CRLF is removed from the file content. Prefer `clientSecretPath` with a mounted secret over an inline `clientSecret`.
+
+The exchange runs within the invocation's `clientTimeoutDuration`, which it shares with the delegated call. Each exchange is also capped at 10 seconds. When the cap ends the exchange, an asynchronous invocation reports `executionState` `Failed`, not `Timeout`. `Timeout` is reported only when `clientTimeoutDuration` runs out.
+
+Error messages returned to the caller contain only the token endpoint's HTTP status and, if present, its OAuth error code, never its response body. Only the standard codes `invalid_request`, `invalid_client`, `invalid_grant`, `unauthorized_client`, `unsupported_grant_type`, `invalid_scope` and `invalid_target` are reported; any other code is dropped.
+
 ## Start the Example
 
 Clone the BaSyx Go repository and select the source tag that matches the BaSyx images you intend to run:

@@ -603,6 +603,13 @@ Each `claimMappings` entry contains:
 | `trustedProxyCIDRs` | `[]` | CIDR allowlist for proxies whose forwarded headers may be trusted. An empty list means forwarded headers are never trusted, even when `trustProxyHeaders` is enabled. |
 | `uploadMaxSizeBytes` | `134217728` | Maximum content size in bytes for shared binary uploads and the `/verify` endpoint where exposed. Multipart requests additionally allow up to 2 MiB of form metadata and 1 MiB of framing overhead. |
 | `delegatedOperationResponseMaxSizeBytes` | `1048576` | Maximum JSON response size in bytes from a delegated Submodel Operation. Applies to synchronous and asynchronous invocation in the Submodel Repository and AAS Environment. |
+| `delegation.authMode` | `""` | `Authorization` header sent to a delegated Submodel Operation: `forward` passes the caller's header, `exchange` sends a token from OAuth 2.0 Token Exchange, `none` sends no header. Empty means `forward` when no `delegation.tokenExchange` setting is present. |
+| `delegation.tokenExchange.tokenEndpoint` | `""` | Absolute `https` URL of the token endpoint. Required in `exchange` mode. |
+| `delegation.tokenExchange.clientId` | `""` | Client ID for HTTP Basic authentication at the token endpoint. Required in `exchange` mode. |
+| `delegation.tokenExchange.clientSecret` | `""` | Inline client secret. Ignored when `clientSecretPath` is set. |
+| `delegation.tokenExchange.clientSecretPath` | `""` | File containing the client secret. Takes precedence over `clientSecret` and is read again for every exchange; one trailing LF or CRLF is removed. |
+| `delegation.tokenExchange.targetAudience` | `""` | Optional `audience` parameter of the exchange request. |
+| `delegation.tokenExchange.scopes` | `[]` | Optional scopes, sent as one space-separated `scope` parameter. |
 | `aasxMaxPartCount` | `10000` | Maximum number of non-directory entries in an AASX package. |
 | `aasxMaxOPCMetadataSizeBytes` | `16777216` | Maximum combined expanded size of AASX OPC metadata. |
 | `aasxMaxPartExpandedSizeBytes` | `134217728` | Maximum expanded size of one AASX payload part; also limits the JSON or XML specification produced by Environment serialization, including plain JSON/XML exports. |
@@ -616,6 +623,8 @@ Each `claimMappings` entry contains:
 Environment exports limit the JSON or XML specification, including the specification part inside an AASX package, using `aasxMaxPartExpandedSizeBytes` (default 128 MiB). AASX exports also enforce the package-part count, expanded-total, and thumbnail limits listed above. Exceeding an export limit returns `413 Request Entity Too Large`. The same response applies when the estimated storage for referenced Concept Description identifiers exceeds a fixed 16 MiB limit, which is not configurable. `general.aasxMaxOPCMetadataSizeBytes` applies when reading/importing AASX packages. It is not enforced during export.
 
 `delegatedOperationResponseMaxSizeBytes` defaults to 1 MiB. Set a larger positive byte count when a delegated Operation returns more data, such as records. The response is buffered in memory, so size the limit for the available memory. File element attachment downloads are unaffected.
+
+`general.delegation.authMode` is set with `GENERAL_DELEGATION_AUTHMODE`. The `general.delegation.tokenExchange` keys use `GENERAL_DELEGATION_TOKENEXCHANGE_TOKENENDPOINT`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTID`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRET`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH`, `GENERAL_DELEGATION_TOKENEXCHANGE_TARGETAUDIENCE` and `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES` (comma-separated). The service refuses to start when `tokenExchange` settings are present without `authMode: exchange`, when `authMode` has an unknown value, or when `exchange` mode lacks an `https` token endpoint, a client ID or a non-empty client secret. See [Delegated Call Authentication](../submodel_repository/operations.md#delegated-call-authentication) for the exchange request, timeouts and error reporting.
 
 When registry synchronization is enabled, `general.externalUrl` must contain at least one absolute HTTP(S) URL with a scheme and host; query strings and fragments are rejected. DPP serialization of a managed attachment also requires a valid first URL. AAS Descriptor writes use `discoveryIntegration` when performed directly by an AAS Registry or through repository-to-registry synchronization. AAS Environment and Digital Twin Registry enable discovery integration internally.
 
@@ -854,6 +863,15 @@ general:
   trustedProxyCIDRs: []
   uploadMaxSizeBytes: 134217728
   delegatedOperationResponseMaxSizeBytes: 1048576
+  delegation:
+    authMode: ""
+    tokenExchange:
+      tokenEndpoint: ""
+      clientId: ""
+      clientSecret: ""
+      clientSecretPath: ""
+      targetAudience: ""
+      scopes: []
   aasxMaxPartCount: 10000
   aasxMaxOPCMetadataSizeBytes: 16777216
   aasxMaxPartExpandedSizeBytes: 134217728
@@ -1001,6 +1019,7 @@ GENERAL_EXTERNALURL=https://example.org/aas
 GENERAL_TRUSTPROXYHEADERS=false
 GENERAL_UPLOADMAXSIZEBYTES=134217728
 GENERAL_DELEGATEDOPERATIONRESPONSEMAXSIZEBYTES=1048576
+GENERAL_DELEGATION_AUTHMODE=forward
 GENERAL_AASXMAXPARTCOUNT=10000
 GENERAL_AASXMAXOPCMETADATASIZEBYTES=16777216
 GENERAL_AASXMAXPARTEXPANDEDSIZEBYTES=134217728
@@ -1022,8 +1041,8 @@ GENERAL_AAS_PRECONFIG_PATHS=file:/data/example.aasx,/data/preconfigured-aas
 
 Automatically derived environment variables for other string-list fields are
 also comma-separated. This applies, for example, to `CORS_ALLOWEDORIGINS`,
-`CORS_ALLOWEDMETHODS`, `CORS_ALLOWEDHEADERS`, and
-`GENERAL_TRUSTEDPROXYCIDRS`. The dedicated parsers for
+`CORS_ALLOWEDMETHODS`, `CORS_ALLOWEDHEADERS`,
+`GENERAL_TRUSTEDPROXYCIDRS`, and `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES`. The dedicated parsers for
 `GENERAL_AAS_PRECONFIG_PATHS` and `BASYX_EVENTING_SINKS` additionally trim
 surrounding whitespace and discard empty entries.
 
@@ -1155,7 +1174,7 @@ In containers, paths are resolved inside the container filesystem. Mount the fil
 
 - The BaSyx Configuration Service mainly uses the `postgres` section.
 - Repository, environment, and AASX File Server endpoints use `general.uploadMaxSizeBytes` for uploaded file-content limits.
-- Submodel Repository and AAS Environment use `general.delegatedOperationResponseMaxSizeBytes` for delegated Submodel Operation responses.
+- Submodel Repository and AAS Environment use `general.delegatedOperationResponseMaxSizeBytes` for delegated Submodel Operation responses and `general.delegation` for the authentication of the delegated call.
 - Services that process AASX packages use the `general.aasxMax*` settings for expanded package limits.
 - AAS Environment additionally supports `general.aasPreconfigPaths`.
 - AAS Repository, Submodel Repository, and AAS Environment use the registry synchronization settings when enabled.
