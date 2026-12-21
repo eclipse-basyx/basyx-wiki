@@ -181,7 +181,7 @@ Expect `200 OK`. The `File` element remains, but its `value` is empty and a late
 
 After an upload, the `File` element's `value` has the form `/aasx/files/<token>/<file-name>`. This is a path inside an exported AASX package, not an HTTP route; use the `/attachment` resource to read the content. A `PUT` or `PATCH` of a Submodel, collection, list, or Entity that moves the `File` to another idShortPath and sends this value unchanged keeps the attachment. This covers a renamed `File`, a renamed parent, and a list item that changes position. If several `File` elements send the moved value, the one at the old idShortPath receives it, otherwise the first idShortPath in byte order, and the others are stored without a value.
 
-A `File` written by a `PUT` or `PATCH` of the element itself, a `$value` `PATCH`, or a `POST` is stored without a value when it sends the `/aasx/files/` value of another `File` in the same Submodel. The `POST` response then omits the value. A changed or removed value releases the attachment.
+A `File` written by a `PUT` or `PATCH` of the element itself, a `$value` `PATCH`, or a `POST` is stored without a value when it sends the `/aasx/files/` value of another `File` in the same Submodel. The `POST` response then omits the value. A `File` that already holds such a value from an earlier version keeps it until its value changes. When a `File` gets another value or none, its attachment is no longer kept for it.
 
 If a `File` element's `value` starts with `http://` or `https://`, `GET` on its `/attachment` resource returns `302 Found` with that URL in the `Location` header instead of locally stored content. A client may follow that redirect to retrieve the remote file.
 
