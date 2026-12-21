@@ -10,7 +10,7 @@ The catalogue is public. Do not put credentials or private image references into
 
 ## Example
 
-This entry adds [Adminer](https://www.adminer.org/), a web client for databases, and presets the PostgreSQL server of the setup. Append it to the `services` list.
+This entry adds [Adminer](https://www.adminer.org/), a web client for databases, and presets the PostgreSQL server of the setup. `version` and `services` are already in the file, so append only the list item.
 
 ```yaml
 version: 1
@@ -36,12 +36,12 @@ services:
         label: Design
         type: select
         environment: ADMINER_DESIGN
-        default: dracula
+        default: nette
         options:
-          - title: Dracula
-            value: dracula
           - title: Nette
             value: nette
+          - title: Flat
+            value: flat
 ```
 
 With the default values the Starter Kit adds this container to `docker-compose.yml`:
@@ -54,8 +54,10 @@ adminer:
   restart: unless-stopped
   environment:
     ADMINER_DEFAULT_SERVER: db:5432
-    ADMINER_DESIGN: dracula
+    ADMINER_DESIGN: nette
 ```
+
+In the Adminer login form, select PostgreSQL as the system.
 
 ## Service Entry
 
@@ -80,7 +82,7 @@ The content of `compose` is copied into the generated file, so keys such as `vol
 - Compose service IDs must be unique across the whole catalogue. `aas-environment`, `db`, `basyx_configuration`, `aas-ui`, `influxdb`, `telegraf` and `datalink` are reserved and rejected, also as entry `id`.
 - Do not use the IDs of the other containers the wizard can add: `keycloak`, `keycloak-certificate`, `mqtt`, `kafka`, `kafka-init`, `rabbitmq`, `otel-collector`, `prometheus`, `tempo`, `loki`, `alloy` and `grafana`. The catalogue parser does not reject them, but the containers would replace each other.
 - Use `depends_on` only for containers of the same entry and for `aas-environment`. The other containers are optional, and Docker Compose rejects a dependency on a missing container.
-- Write ports as strings, for example `127.0.0.1:8088:8080`. The existing entries bind to `127.0.0.1`, so the service is reachable only from the host. The wizard reports host ports that two selected containers share.
+- Write ports as strings, for example `127.0.0.1:8088:8080`. The existing entries bind to `127.0.0.1`, so the service is reachable only from the host. The user cannot continue if two containers in the setup share a host port.
 - Use bind mounts such as `./adminer:/data` for persistent data. An entry cannot declare named volumes, because only the content of `compose` is copied.
 - A configuration file that a container mounts has to be in the ZIP file. The catalogue cannot create files. Add the file in [`pages/get-started/download.vue`](https://github.com/eclipse-basyx/basyx-starter-kit/blob/main/pages/get-started/download.vue), as done for `pgadmin/servers.json`.
 
@@ -95,7 +97,7 @@ Each item under `configuration` becomes an input in the wizard.
 | `type` | yes | `text`, `number`, `password`, `switch` or `select`. |
 | `environment` | no | Environment variable that receives the value. |
 | `service` | no | Compose service ID that receives the environment variable. Required with `environment` if the entry has more than one container. |
-| `default` | no | Initial value. |
+| `default` | no | Initial value. Use a number for `number`, `true` or `false` for `switch` and one of the option values for `select`. |
 | `arm64Default` | no | Initial value on ARM64, for `text` and `select` fields with a string `default`. Use it for images with a separate ARM64 tag. |
 | `description` | no | Help text below the input. |
 | `required` | no | With `true` the user cannot continue while the value is empty. A required `switch` has to be on. |
@@ -111,8 +113,10 @@ compose:
   example:
     image: example/server:{{ config.imageTag }}
     environment:
-      CONNECTION: Host=example-database;Password={{ config.databasePassword | connectionString }}
+      ConnectionStrings__Default: Host=example-database;Password={{ config.databasePassword | connectionString }}
 ```
+
+Put a value in quotes if it starts with `{{`, for example `POSTGRES_PASSWORD: '{{ config.databasePassword }}'`. Without them the catalogue is not valid YAML.
 
 `connectionString` puts the value in double quotes and doubles quotes inside it, which ADO.NET connection strings need. Dollar signs in values are escaped for Docker Compose in both cases.
 
@@ -120,11 +124,11 @@ compose:
 
 Use the type `password` for secrets, and `generate` if the user does not need to know the value.
 
-The Starter Kit stores the configuration in the URL so that users can share it. It leaves out settings by the name of their `key`, not by their type. The `key` of a secret must therefore contain `password`, `token`, `secret`, `privateKey`, `apiKey`, `credential`, `salt` or `connectionString`. The same applies to the name of the environment variable. A password field with the key `adminLogin` would end up in shared links.
+The Starter Kit stores the configuration in the URL so that users can share it. It leaves out settings by the name of their `key`, not by their type. The `key` of a secret must therefore contain `password`, `token`, `secret`, `privateKey`, `apiKey`, `credential`, `salt` or `connectionString`, or `pass` as a separate word as in `db_pass`. The same applies to the name of the environment variable. A password field with the key `adminLogin` would end up in shared links.
 
 ## Values from Core Services
 
-The `default` of a field can refer to other containers in the setup, so that a service is connected to BaSyx without user input. Users can enter the same placeholders in `text` fields. The help icon in the field lists the ones available in the current setup.
+The `default` of a `text` field can refer to other containers in the setup, so that a service is connected to BaSyx without user input. Users can also enter the placeholders themselves. The help icon in the field lists the ones available in the current setup.
 
 | Placeholder | Value |
 | --- | --- |
@@ -135,7 +139,7 @@ The `default` of a field can refer to other containers in the setup, so that a s
 | `{{ services.<id>.image }}` | Image including the tag. |
 | `{{ services.<id>.config.<NAME> }}` | Environment variable `<NAME>` of the container. |
 
-`<id>` is the Compose service ID. For other third-party services it can also be the `id` of the entry, which stands for its first container. `config.<NAME>` then takes the `key` of a configuration field.
+`<id>` is the Compose service ID. For other third-party services it can also be the `id` of the entry, which stands for its first container. If `<id>` is the `id` of an entry, `config.<NAME>` takes the `key` of a field instead of the environment variable. This also applies if the container has the same ID.
 
 These placeholders are resolved only in configuration fields. In `compose`, use `{{ config.<key> }}` and give that field a default with the placeholder.
 
@@ -149,7 +153,7 @@ Most services need the URL of the AAS Environment. It provides the repositories,
   default: 'http://{{ services.aas-environment.host }}:{{ services.aas-environment.port }}'
 ```
 
-This resolves to `http://aas-environment:8082` and follows changes to the port in *Container Config*. It does not include a context path. Browsers cannot resolve this host name. If the browser calls BaSyx directly, use `{{ services.aas-environment.config.GENERAL_EXTERNALURL }}`.
+This resolves to `http://aas-environment:8082` and follows changes to the port in *Container Config* when the setup is downloaded. It does not include a context path. Browsers cannot resolve this host name. If the browser calls BaSyx directly, use `{{ services.aas-environment.config.GENERAL_EXTERNALURL }}`.
 
 ### Available Core Services
 
@@ -179,7 +183,7 @@ These containers exist only if the user selects them in the wizard. The local da
 
 Inside the Compose network, connect to Kafka at `kafka:19092`. The listener on port 9092 is for clients on the host.
 
-If a placeholder names a container that is not in the setup or a variable that is not set, the wizard shows an error and the user cannot continue. Use the optional containers in a `default` only if the service cannot work without them.
+If a placeholder names a container that is not in the setup or a variable that is not set, the wizard shows an error and the user cannot continue. Use the optional containers in a `default` only if the service cannot work without them. Do not use Keycloak or the observability containers there, because the user selects them in later steps.
 
 Placeholders cannot read secrets. This covers `password` fields and variables with a sensitive name, such as `POSTGRES_PASSWORD` or `RABBITMQ_DEFAULT_PASS`. Add a `password` field and let the user enter the value.
 
@@ -188,6 +192,6 @@ Placeholders cannot read secrets. This covers `password` fields and variables wi
 1. Start the Starter Kit with `pnpm dev`, open *Additional Services* and add the service. An invalid catalogue shows an error on this page.
 2. Check the resolved values under *Additional Services* in the *Output* panel, then download the setup.
 3. Run `docker compose up -d` in the unzipped folder and check that the service reaches BaSyx.
-4. Add the `id` to the expected list in [`tests/unit/thirdPartyServices.test.ts`](https://github.com/eclipse-basyx/basyx-starter-kit/blob/main/tests/unit/thirdPartyServices.test.ts) and run `pnpm test`.
+4. Add the `id` to the expected list in [`tests/unit/thirdPartyServices.test.ts`](https://github.com/eclipse-basyx/basyx-starter-kit/blob/main/tests/unit/thirdPartyServices.test.ts), in the order of the catalogue. Then run the checks from the [contributing guide](https://github.com/eclipse-basyx/basyx-starter-kit/blob/main/CONTRIBUTING.md#pull-requests).
 
 The wizard shows `label` and `description` as written in the catalogue. To translate them, add the English text under `catalogue` in `i18n/locales/en.json` and the translations under the same key in the other files in `i18n/locales`. The English text must match the catalogue exactly.
