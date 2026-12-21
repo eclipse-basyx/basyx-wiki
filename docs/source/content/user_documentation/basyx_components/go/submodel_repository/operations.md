@@ -42,7 +42,7 @@ Delegated Operation responses are limited by `general.delegatedOperationResponse
 
 ### Delegated Call Authentication
 
-Delegated call authentication is available from BaSyx Go v1.1.8. Earlier releases ignore the `general.delegation` keys without an error and keep forwarding the caller's `Authorization` header.
+The `general.delegation` keys are available from BaSyx Go v1.1.8. Earlier releases ignore them without an error and keep forwarding the caller's `Authorization` header.
 
 `general.delegation.authMode` (`GENERAL_DELEGATION_AUTHMODE`) decides which `Authorization` header the Repository sends to the delegation endpoint. It applies to synchronous and asynchronous invocation, including the `$value` routes. The Submodel Repository, the AAS Repository and the AAS Environment all apply it, because they invoke Operations through the same implementation.
 
