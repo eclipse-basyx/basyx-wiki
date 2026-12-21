@@ -413,6 +413,41 @@ Infrastructure templates describe which endpoint fields are active for a backend
 Grouped endpoint keys are expanded internally. For example, `aasEnvironment` in the `mono-repo` template sets the AAS Repository, Submodel Repository, and Concept Description Repository URLs to the same base URL.
 ```
 
+### Catena-X EDC Configuration
+
+The `catena-x` template supports access to partner Digital Twin Registries and Submodels through an Eclipse Dataspace Connector (EDC). In `edc` mode you can omit `components`. This example uses the default BFF proxy and OAuth2 sign-in.
+
+```yaml
+infrastructures:
+  default: catena-x-edc
+  catena-x-edc:
+    name: Catena-X EDC
+    template: catena-x
+    catenaX:
+      accessMode: edc
+      edc:
+        proxyId: default                    # required for configured partners
+        defaultPartnerId: provider-a        # optional
+        partners:
+          - id: provider-a
+            name: Provider A                # optional
+            counterPartyId: "BPNL000000000001"
+            counterPartyAddress: "https://provider-edc.example.com/api/v1/dsp"
+    security:
+      type: oauth2
+      config:
+        issuer: "https://identity.example.com/realms/catena-x"
+        clientId: basyx-aas-web-ui
+```
+
+Replace the partner and identity provider settings with your own. Keep the `security` block even for a local deployment without sign-in, where you use `type: none` and omit `config`. In `direct` mode the Web UI ignores `catenaX.edc`. Configure `components.digitalTwinRegistry` and `components.submodelService` instead.
+
+The Web UI uses `proxyId` to select an EDC through the BFF under `/api/catena-x/edc/`. Keep the Management API URL and API key in the BFF. Never put them into `basyx-infra.yml`.
+
+```{seealso}
+See [Catena-X EDC BFF](../../user_documentation/basyx_components/web_ui/features/catena_x_edc_bff.md) for configuration fields, environment variables and deployment instructions. To run the BFF next to the Vite dev server, see the [Catena-X EDC BFF guide](https://github.com/eclipse-basyx/basyx-aas-web-ui/blob/main/Docs/CatenaXEdcBffDevelopment.md).
+```
+
 ### Configuration Examples
 
 #### No Authentication

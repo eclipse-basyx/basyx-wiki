@@ -91,6 +91,20 @@ The following modules are currently available or included in selected BaSyx AAS 
 - Includes sections for company identification, bank accounts, digital interfaces, business report figures, and company governance
 - Supports structured and multilingual information where applicable
 
+**[CatenaXplorer](modules/catenaxplorer.md)**
+
+- Finds AAS descriptors in a Catena-X Digital Twin Registry by specific asset ID
+- Lets you create and edit descriptors in a directly connected registry or browse a partner’s registry through an EDC (read-only)
+- Loads the Submodels listed in a descriptor
+- Requires the `catena-x` template. For EDC access, also configure the [Catena-X EDC BFF](catena_x_edc_bff.md)
+
+**[Eclipse Dataspace Connector](modules/eclipse_dataspace_connector.md)**
+
+- Manages the assets, policies and contracts of a Tractus-X EDC in a Catena-X dataspace
+- Creates EDC assets directly from an AAS and its Submodels
+- Lets you browse partner catalogs, fetch data and send an AAS or Submodel to a partner
+- Runs on desktop with the `catena-x` template and the [Catena-X EDC BFF](catena_x_edc_bff.md)
+
 **[PCF Process](modules/pcf_process.md)**
 
 - Provides a workflow for initiating Product Carbon Footprint related production processes
@@ -127,4 +141,6 @@ For information about implementing a custom module, see the [Developing Custom M
 :maxdepth: 1
 
 modules/aas_creation_wizard
+modules/catenaxplorer
+modules/eclipse_dataspace_connector
 ```

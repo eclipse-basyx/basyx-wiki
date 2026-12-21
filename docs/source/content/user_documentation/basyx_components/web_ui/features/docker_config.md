@@ -117,6 +117,12 @@ For more details on customizing branding, see the [Corporate Design](./corporate
 | Variable Name | Description | Default |
 |---------------|-------------|---------|
 | INFLUXDB_TOKEN | Token for accessing time series data from InfluxDB | - |
+| CX_EDC_BFF_ENABLED | Start the integrated Catena-X EDC BFF for CatenaXplorer and the Eclipse Dataspace Connector module | false |
+| CX_EDC_BFF_UPSTREAM_URL | Upstream URL for requests to `/api/catena-x/edc/` | `http://127.0.0.1:3001` if integrated, otherwise `http://catena-x-edc-bff:3001` |
+
+```{seealso}
+See [Catena-X EDC BFF](./catena_x_edc_bff.md) for the `CX_EDC_*` variables that configure the EDC connection, allowlists and authentication.
+```
 
 #### Deprecated Infrastructure Configuration Variables
 
