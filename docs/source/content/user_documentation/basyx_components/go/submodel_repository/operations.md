@@ -68,7 +68,8 @@ The service refuses to start in these cases:
 - `tokenExchange` settings are present and `authMode` is empty, `forward` or `none`;
 - `authMode` has a value other than `forward`, `exchange` or `none`;
 - in `exchange` mode, `tokenEndpoint` is not an absolute `https` URL, or it contains user info;
-- in `exchange` mode, `clientId` is empty, or neither `clientSecretPath` nor `clientSecret` provides a non-empty secret.
+- in `exchange` mode, `clientId` is empty;
+- in `exchange` mode, the client secret is empty. When `clientSecretPath` is set, only that file counts: a missing or empty file stops startup even if `clientSecret` is set.
 
 In `exchange` mode, the Repository posts a form to `tokenEndpoint` and authenticates with HTTP Basic authentication using `clientId` and the client secret. The form sets the caller's token as `subject_token` and requests an access token (`urn:ietf:params:oauth:token-type:access_token`). `targetAudience` is sent as `audience` and `scopes` as a space-separated `scope`. Both are optional and are left out when empty. The Repository accepts only a `200 OK` response whose `issued_token_type` is an access token and whose `token_type` is `Bearer`. It does not follow redirects from the token endpoint, so the caller's token is never resent to another host.
 
@@ -177,6 +178,7 @@ When an asynchronous invocation fails, both result routes, including `$value`, r
 | Delegated call fails or times out | Check the delegated service logs, container network reachability, and qualifier URL. For asynchronous calls, verify the required `clientTimeoutDuration`. For synchronous calls, check it when supplied. The URL is resolved from inside the Repository container, not from the client host. |
 | `404` for a status or result | Use the exact returned location and the same caller identity. Verify the handle belongs to the same Submodel identifier and Operation path and has not expired. |
 | Status appears to skip the pending state | Fast work can complete before the first poll. A direct `302` to the returned result location is valid; keep redirect following off to observe it. |
+| Message contains `SMREPO-TOKEXCH-` | The token exchange failed and the delegation endpoint was not called, so its logs show nothing. Check that the caller sent a bearer token, that the client secret file is readable, and the HTTP status and OAuth error code in the message. The Repository log has the cause when the secret file cannot be read or the token endpoint cannot be reached. |
 | Result reports delegated failure | Read `messages` in the synchronous `502` Result or in the failed asynchronous `OperationResult`, and inspect the delegated service logs for its internal diagnostics. `202 Accepted` confirms submission, not successful execution. |
 
 ## API and Shared Asynchronous References

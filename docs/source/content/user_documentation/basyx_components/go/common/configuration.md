@@ -602,7 +602,7 @@ Each `claimMappings` entry contains:
 | `trustProxyHeaders` | `false` | Allows `Forwarded` or `X-Forwarded-*` values to determine public scheme, host, and client IP, but only for requests received from an address in `trustedProxyCIDRs`. |
 | `trustedProxyCIDRs` | `[]` | CIDR allowlist for proxies whose forwarded headers may be trusted. An empty list means forwarded headers are never trusted, even when `trustProxyHeaders` is enabled. |
 | `uploadMaxSizeBytes` | `134217728` | Maximum content size in bytes for shared binary uploads and the `/verify` endpoint where exposed. Multipart requests additionally allow up to 2 MiB of form metadata and 1 MiB of framing overhead. |
-| `delegatedOperationResponseMaxSizeBytes` | `1048576` | Maximum JSON response size in bytes from a delegated Submodel Operation. Applies to synchronous and asynchronous invocation in the Submodel Repository and AAS Environment. |
+| `delegatedOperationResponseMaxSizeBytes` | `1048576` | Maximum JSON response size in bytes from a delegated Submodel Operation. Applies to synchronous and asynchronous invocation in the Submodel Repository, AAS Repository and AAS Environment. |
 | `delegation.authMode` | `""` | `Authorization` header sent to a delegated Submodel Operation: `forward` passes the caller's header, `exchange` sends a token from OAuth 2.0 Token Exchange, `none` sends no header. Empty means `forward` when no `delegation.tokenExchange` setting is present. Applies in the Submodel Repository, AAS Repository and AAS Environment. |
 | `delegation.tokenExchange.tokenEndpoint` | `""` | Absolute `https` URL of the token endpoint. Required in `exchange` mode. |
 | `delegation.tokenExchange.clientId` | `""` | Client ID for HTTP Basic authentication at the token endpoint. Required in `exchange` mode. |
@@ -624,7 +624,7 @@ Environment exports limit the JSON or XML specification, including the specifica
 
 `delegatedOperationResponseMaxSizeBytes` defaults to 1 MiB. Set a larger positive byte count when a delegated Operation returns more data, such as records. The response is buffered in memory, so size the limit for the available memory. File element attachment downloads are unaffected.
 
-`general.delegation.authMode` is set with `GENERAL_DELEGATION_AUTHMODE`. The `general.delegation.tokenExchange` keys use `GENERAL_DELEGATION_TOKENEXCHANGE_TOKENENDPOINT`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTID`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRET`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH`, `GENERAL_DELEGATION_TOKENEXCHANGE_TARGETAUDIENCE` and `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES` (comma-separated). The service refuses to start when `tokenExchange` settings are present without `authMode: exchange`, when `authMode` has an unknown value, or when `exchange` mode lacks an `https` token endpoint, a client ID or a non-empty client secret. See [Delegated Call Authentication](../submodel_repository/operations.md#delegated-call-authentication) for the exchange request, timeouts and error reporting.
+`general.delegation.authMode` is set with `GENERAL_DELEGATION_AUTHMODE`. The `general.delegation.tokenExchange` keys use `GENERAL_DELEGATION_TOKENEXCHANGE_TOKENENDPOINT`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTID`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRET`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH`, `GENERAL_DELEGATION_TOKENEXCHANGE_TARGETAUDIENCE` and `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES` (comma-separated). The service refuses to start when `tokenExchange` settings are present without `authMode: exchange`, when `authMode` has an unknown value, or when `exchange` mode lacks an absolute `https` token endpoint without user info, a client ID or a non-empty client secret. See [Delegated Call Authentication](../submodel_repository/operations.md#delegated-call-authentication) for the exchange request, timeouts and error reporting.
 
 When registry synchronization is enabled, `general.externalUrl` must contain at least one absolute HTTP(S) URL with a scheme and host; query strings and fragments are rejected. DPP serialization of a managed attachment also requires a valid first URL. AAS Descriptor writes use `discoveryIntegration` when performed directly by an AAS Registry or through repository-to-registry synchronization. AAS Environment and Digital Twin Registry enable discovery integration internally.
 
@@ -1174,7 +1174,7 @@ In containers, paths are resolved inside the container filesystem. Mount the fil
 
 - The BaSyx Configuration Service mainly uses the `postgres` section.
 - Repository, environment, and AASX File Server endpoints use `general.uploadMaxSizeBytes` for uploaded file-content limits.
-- Submodel Repository and AAS Environment use `general.delegatedOperationResponseMaxSizeBytes` for delegated Submodel Operation responses.
+- Submodel Repository, AAS Repository and AAS Environment use `general.delegatedOperationResponseMaxSizeBytes` for delegated Submodel Operation responses.
 - Submodel Repository, AAS Repository and AAS Environment use `general.delegation` for the authentication of the delegated Operation call.
 - Services that process AASX packages use the `general.aasxMax*` settings for expanded package limits.
 - AAS Environment additionally supports `general.aasPreconfigPaths`.
