@@ -185,7 +185,7 @@ curl -G http://localhost:8090/serialization \
 
 The resulting AASX can be imported through `/upload` with `-F 'file=@exported-environment.aasx;type=application/aasx+json'`. Plain XML and XML-based AASX representations are also available; always send an explicit `Accept` header so the chosen representation is unambiguous.
 
-`Accept: application/aas+zip`, the AASX media type of the IDTA OpenAPI and Part 5, returns an AASX package with an XML specification part and the response `Content-Type` `application/aas+zip`. The package can be sent to `/upload` or `/verify` with the response `Content-Type`.
+`Accept: application/aas+zip`, the AASX media type of the IDTA OpenAPI and Part 5, returns an AASX package with an XML specification part and the response `Content-Type` `application/aas+zip`. A request without `Accept`, or with `*/*`, gets the same response. The package can be sent to `/upload` or `/verify` with the response `Content-Type`.
 
 ### Export Limits
 
