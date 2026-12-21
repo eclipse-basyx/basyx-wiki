@@ -4,6 +4,12 @@ html[data-theme="dark"],
     --pst-color-background: #1e1e1e;
 }
 
+/* Allow long inline settings and URLs to wrap inside paragraphs and callouts. */
+article p code.literal .pre {
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
 /* Table styles with only outer border and rounded corners */
 table {
     border-spacing: 0;
