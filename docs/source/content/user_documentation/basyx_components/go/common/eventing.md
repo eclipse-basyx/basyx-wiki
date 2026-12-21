@@ -306,7 +306,6 @@ Multiple consumers of the same queue share its messages. If each application mus
 
 This transport implements AMQP 1.0, not AMQP 0-9-1. The runnable [AMQP/RabbitMQ example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/BaSyxAMQPExample) shows the required RabbitMQ setup.
 
-(recover-pending-amqp-deliveries)=
 ### Recover Pending AMQP Deliveries
 
 Pending events keep the address that was configured when they were queued. Changing `eventing.amqp.address` affects only new events. To deliver events that were queued with a wrong address, use the `amqpoutbox` command. Provision the correct destination, fix the address on all replicas, keep the original `sinkId`, and check that the consumers of the new destination may receive the old events.
