@@ -125,7 +125,7 @@ The Secret must already exist in the release namespace with these keys: `host`, 
 
 The Configuration Service also needs the intended database connection. Do not point it at an unrelated database or silently disable it: Go runtimes require a compatible, clean schema. External database deployment, connectivity, permissions, and backups remain the database operator's responsibility.
 
-Repository-to-Registry integration is not automatic HTTP synchronization between two pods. Review [the shared-database integration contract](../basyx_components/go/common/registry_integration.md) before splitting services across different databases.
+Repository-to-Registry integration is not automatic HTTP synchronization between two pods. Review [the shared-database integration contract](../basyx_components/go/common/registry_integration.md) before splitting services across different databases. The AAS, Submodel and Concept Description Repositories must keep the same database and search path: Submodel superpaths and `/serialization` read the other Repositories' data from it.
 
 ## Images and custom files
 
