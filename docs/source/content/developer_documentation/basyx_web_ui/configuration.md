@@ -415,25 +415,34 @@ Grouped endpoint keys are expanded internally. For example, `aasEnvironment` in 
 
 ### Catena-X EDC Configuration
 
-An infrastructure with the `catena-x` template can reach the Digital Twin Registries and Submodels of business partners through an Eclipse Dataspace Connector (EDC). It then has a `catenaX` section, at the same level as `components`, and may omit `components`:
+The `catena-x` template supports access to partner Digital Twin Registries and Submodels through an Eclipse Dataspace Connector (EDC). In `edc` mode you can omit `components`. This example uses the default BFF proxy and OAuth2 sign-in.
 
 ```yaml
-  <infra-key>:
-    name: <infrastructure-name>
+infrastructures:
+  default: catena-x-edc
+  catena-x-edc:
+    name: Catena-X EDC
     template: catena-x
     catenaX:
-      accessMode: edc                       # or direct
+      accessMode: edc
       edc:
         proxyId: default                    # required for configured partners
-        defaultPartnerId: <partner-id>      # optional
+        defaultPartnerId: provider-a        # optional
         partners:
-          - id: <partner-id>
-            name: <partner-name>            # optional
-            counterPartyId: "<partner-bpn>"
-            counterPartyAddress: "<partner-dsp-endpoint>"
+          - id: provider-a
+            name: Provider A                # optional
+            counterPartyId: "BPNL000000000001"
+            counterPartyAddress: "https://provider-edc.example.com/api/v1/dsp"
+    security:
+      type: oauth2
+      config:
+        issuer: "https://identity.example.com/realms/catena-x"
+        clientId: basyx-aas-web-ui
 ```
 
-The browser only knows the `proxyId`. The EDC Management API URL and API key are configured in the Catena-X EDC BFF, a server shipped with the Web UI that the CatenaXplorer and the Eclipse Dataspace Connector module call under `/api/catena-x/edc/`. Never put them into `basyx-infra.yml`.
+Replace the partner and identity provider settings with your own. Keep the `security` block even for a local deployment without sign-in, where you use `type: none` and omit `config`. In `direct` mode the Web UI ignores `catenaX.edc`. Configure `components.digitalTwinRegistry` and `components.submodelService` instead.
+
+The Web UI uses `proxyId` to select an EDC through the BFF under `/api/catena-x/edc/`. Keep the Management API URL and API key in the BFF. Never put them into `basyx-infra.yml`.
 
 ```{seealso}
 All fields, the BFF environment variables and its deployment are described on the [Catena-X EDC BFF](../../user_documentation/basyx_components/web_ui/features/catena_x_edc_bff.md) page. To run the BFF next to the Vite dev server, see the [Catena-X EDC BFF guide](https://github.com/eclipse-basyx/basyx-aas-web-ui/blob/main/Docs/CatenaXEdcBffDevelopment.md).

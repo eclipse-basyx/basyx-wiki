@@ -110,7 +110,7 @@ infrastructures:
 
 `components` may be omitted for an infrastructure that only uses the EDC.
 
-With `CX_EDC_BFF_AUTH_MODE=jwt`, set `security.type: oauth2` with the issuer and client of your identity provider, so the Web UI sends a token, see [Authentication](#authentication).
+For interactive sign-in with `CX_EDC_BFF_AUTH_MODE=jwt`, set `security.type: oauth2` and supply the issuer and client ID of your identity provider. See [Authentication](#authentication).
 
 The DSP endpoint of each partner must match an entry in the proxy’s [allowlist](#allowlists). With `ENDPOINT_CONFIG_AVAILABLE=true`, users can also manage partners in **Settings → Manage Infrastructures**. The browser stores these changes locally. Credentials, allowlists and roles remain in the BFF.
 
@@ -254,7 +254,7 @@ Every user sees both infrastructures in the Web UI; the BFF refuses the one of t
 
 The roles add up: every request needs one of `CX_EDC_BFF_REQUIRED_ROLES`, a request to a proxy with `readRoles` one of them as well, and a write one of the proxy's roles for it on top. Roles are read from the `roles` and `realm_access.roles` claims of the token and from the roles of one client in `resource_access`: `CX_EDC_BFF_AUTH_CLIENT_ID`, by default `CX_EDC_BFF_AUTH_AUDIENCE`. Roles of other clients and the `scope` don't count, as other clients' roles are managed for other applications and users can request optional scopes themselves. In Keycloak, create them as realm roles or as client roles of that client, by default the client in the audience; a composite role, e.g. `edc-admin` containing `tenant-a`, saves assigning both.
 
-With `jwt`, the Web UI sends the token of the selected infrastructure, so configure the infrastructure with `security.type: oauth2`. Without it, every request fails with `401 MISSING_BEARER_TOKEN`. Never put OAuth2 client credentials in the browser configuration.
+With `jwt`, the BFF expects a valid bearer JWT. For interactive sign-in, configure the selected infrastructure with `security.type: oauth2`. The Web UI can also send a bearer token configured for that infrastructure. A request without a bearer token fails with `401 MISSING_BEARER_TOKEN`. Keep tokens and OAuth2 client secrets out of the public `basyx-infra.yml` file.
 
 The diagram shows the permission checks for common requests. The error code identifies the failed check.
 
@@ -349,7 +349,8 @@ Asset and catalog queries support a search by ID and an asset type filter. Polic
 
 `data/fetch`, `data/push` and the DTR and Submodel requests of the CatenaXplorer need a contract with the partner and an EDR:
 
-- `data/fetch` and `data/push` first look for an EDR your EDC already holds for the asset and partner, newest first, and negotiate only if none of them can be refreshed anymore, e.g. after the partner terminated the transfer process. Every negotiation adds a contract agreement on both connectors, and the partner can't delete an asset that has one. The EDR names the partner by its BPN only: if one partner runs several connectors offering the same asset ID, an EDR of another of its connectors may be reused. EDRs that name another asset or partner, or none, are skipped. If your EDC refuses the lookup, e.g. as it doesn't know the filter or the sort, the BFF negotiates and logs `EDR lookup of EDC proxy "<id>" failed (…), negotiating the asset instead`: then every transfer adds a contract agreement.
+- For `data/fetch` and `data/push`, the BFF requests the five newest EDRs for the asset and partner. It tries them in order and reuses the first one it can refresh. It skips entries with a missing or mismatched asset or partner. The partner is identified by its BPN. If that partner offers the same asset ID through several connectors, the BFF may reuse an EDR from another connector.
+- If the lookup fails or none of the returned EDRs can be refreshed, the BFF negotiates a new contract. Each negotiation adds an agreement on both connectors and prevents the partner from deleting the asset. If the EDC rejects the lookup, check the BFF log for `EDR lookup of EDC proxy "<id>" failed (…), negotiating the asset instead`.
 - The BFF answers only once the contract negotiation, the EDR polling and the data plane request are done. With the defaults, the EDR polling alone can take about a minute, so the bundled nginx waits up to 300 seconds (`proxy_read_timeout 300s`) and accepts request bodies of 16 MB (`client_max_body_size 16m`). If you raise the polling or request timeouts, or run the BFF behind another proxy or ingress, set its read timeout above the longest transfer as well.
 - When the client closes the connection before the answer, e.g. because a proxy timed out, the BFF stops the transfer: it polls no more and sends nothing more to the EDC or the data plane. A push that was already posted to the data plane may still reach the partner.
 
@@ -402,7 +403,7 @@ All routes are below `/api/catena-x/edc/<proxyId>/`. Request and response bodies
 | `data/fetch` | POST | Gets the data of a partner's asset from its data plane, with a cached EDR or after a negotiation | |
 | `data/push` | POST | Posts data to the data plane of a partner's push asset, with a cached EDR or after a negotiation (body at most 16 MB) | data push |
 
-`/health` (outside the API path) returns `{"status": "ok"}` for container health checks.
+For a container health check, send `GET /health` directly to the BFF, for example `http://127.0.0.1:3001/health` inside the integrated container. It returns `{"status": "ok"}`. The bundled nginx on port `3000` only forwards `/api/catena-x/edc/` to the BFF. A request to `/health` on port `3000` can return the Web UI HTML instead.
 
 ### Status
 
@@ -521,7 +522,7 @@ The BFF starts, but warns about a configuration that can't work:
 | Problem | Solution |
 | --- | --- |
 | `404` from `/api/catena-x/edc/...` for every request | Auth mode `none`: the BFF doesn't know the proxy ID. Check `catenaX.edc.proxyId` and the configured proxies; with `jwt`, an unknown proxy ID gets `403 EDC_PROXY_READ_ROLE_MISSING` instead. If nginx itself answers, check `CX_EDC_BFF_ENABLED` or `CX_EDC_BFF_UPSTREAM_URL`. |
-| `401` from `/api/catena-x/edc/...` | Only in `jwt` mode: the token is missing, expired or not accepted. Check the `oauth2` security of the infrastructure and `CX_EDC_BFF_AUTH_*`. |
+| `401` from `/api/catena-x/edc/...` | In `jwt` mode, check that the selected infrastructure sends a valid bearer JWT and that its claims match `CX_EDC_BFF_AUTH_*`. |
 | `403 JWT_ROLE_MISSING` | Compare `CX_EDC_BFF_REQUIRED_ROLES` with the [roles in the token](#authentication). |
 | `403 EDC_PROXY_READ_ROLE_MISSING` | Check `catenaX.edc.proxyId` first. An unknown ID gives the same error. Then compare the proxy's `readRoles` with the token. |
 | `403 EDC_MANAGEMENT_WRITE_ROLE_MISSING` or `403 EDC_DATA_PUSH_ROLE_MISSING` | Check the proxy's `managementWriteRoles` or `dataPushRoles` respectively. The message identifies the setting without listing its roles. |

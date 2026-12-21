@@ -81,10 +81,12 @@ IDs that contain a `/` are refused when a resource is created. The EDC can't add
 | **Submodel Service** | Assets with the Catena-X type `cx-taxo:SubmodelBundle` |
 | **Push Asset** | Assets whose `@id`, `displayName` or `description` contains the word `push` |
 | **Digital Product Passport** | Assets whose `@id`, `displayName` or `description` contains `DPP` or `Digital Product Passport` |
-| **Asset Administration Shell** | Assets of a single AAS |
-| **Submodel** | Assets of a single Submodel, including all assets with the Catena-X type `cx-taxo:Submodel` |
+| **Asset Administration Shell** | `@id`, `displayName` or `description` contains `AAS` or `Asset Administration Shell`. The filter excludes matches classified as Submodels or services. |
+| **Submodel** | Assets typed as `cx-taxo:Submodel` or matching `Submodel` or the whole word `SM` in the same fields. The filter excludes services. |
 
-The Digital Twin Registry and Submodel Service filters are sent to the EDC as a query; the others are applied in the browser to the ID, display name and description of the assets, page by page while scrolling. For these, the module requests up to 10 pages of 500 entries at a time. After 3 such batches in a row without a match, up to 15,000 entries, the list stops loading by itself and offers **Load more**. In the **Catalog** tab, this keeps a filter without matches from making the partner evaluate its policies for its whole catalog.
+The EDC evaluates the Digital Twin Registry and Submodel Service filters. The browser applies the remaining filters page by page. Text matches ignore case. An AAS asset labelled only `Motor` with no `AAS` or `Asset Administration Shell` in its ID, display name or description will not match the AAS filter.
+
+For browser filters, the module requests up to 10 pages of 500 entries at a time. After three consecutive batches without a match (up to 15,000 entries), it pauses and offers **Load more**. This limits how much of a partner’s catalog is queried automatically.
 
 ![Eclipse Dataspace Connector - Create Menu](../images/modules/edc/edc_assets_create_menu.png)
 
