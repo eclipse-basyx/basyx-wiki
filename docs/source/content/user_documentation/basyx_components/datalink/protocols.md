@@ -1,6 +1,6 @@
 # Protocols
 
-DataLink reads device sources over HTTP, MTConnect, MQTT, Modbus TCP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. MTConnect is read-only. For the other bindings, see [writing to assets](./writing.md).
+DataLink reads device sources over HTTP, MTConnect, MQTT, Modbus TCP, EtherNet/IP, Siemens S7, OPC UA, BACnet/IP, SNMP and IO-Link. The binding comes from the supplemental semantic ID of the AID interface. Any other binding makes the mapping invalid. MTConnect is read-only. For the other bindings, see [writing to assets](./writing.md).
 
 | Binding | How DataLink reads |
 |---|---|
@@ -9,6 +9,7 @@ DataLink reads device sources over HTTP, MTConnect, MQTT, Modbus TCP, Siemens S7
 | MQTT | subscribed |
 | Modbus TCP | polled |
 | OPC UA | subscribed if the property is `observable`, else polled |
+| [EtherNet/IP](#ethernetip) | polled by Logix tag or CIP attribute |
 | [Siemens S7](#siemens-s7) | polled by absolute address |
 | BACnet/IP | polled with `ReadProperty` or subscribed with `SubscribeCOV` |
 | SNMP | polled with `GET`; traps are not supported |
@@ -21,7 +22,7 @@ The interval of a polled source is its `PollingInterval` in the AIMC, else the m
 
 Sources with the same request (endpoint, form and credential) and the same interval share one request per tick, also across mappings. Each source takes its own value from the answer, such as another key of the same JSON response.
 
-After three polled reads in a row that did not reach an HTTP origin, an IO-Link master, an S7 station, an OPC UA endpoint or an SNMP agent, such as a refused connection or a timeout, its reads fail at once for a backoff from 1 s to 30 s, instead of each waiting for a timeout. An answer of the device, such as an HTTP 404, a bad status of a node or an error status of an agent, does not count. A Modbus device backs off from the first failure.
+After three polled reads in a row that did not reach an HTTP origin, an IO-Link master, an EtherNet/IP route, an S7 station, an OPC UA endpoint or an SNMP agent, such as a refused connection or a timeout, its reads fail at once for a backoff from 1 s to 30 s, instead of each waiting for a timeout. An answer of the device, such as an HTTP 404, a bad status of a node or an error status of an agent, does not count. A Modbus device backs off from the first failure.
 
 ## Decoding Values
 
@@ -119,6 +120,39 @@ Channel security comes from `uav_channelsec` in the AID:
 * `uav_securityPolicy`: `Basic256Sha256`, `Aes128_Sha256_RsaOaep` or `Aes256_Sha256_RsaPss`. The deprecated `Basic128Rsa15` and `Basic256` are refused.
 
 `uav_authentication` with `uav_userIdentityToken` `anonymous` or `username` sets the login. A user name login needs `SignAndEncrypt`. Certificate and issued token logins are not supported. Without `uav_channelsec`, DataLink connects with security policy None and an anonymous session. The [security](./security.md) page describes the certificates.
+
+## EtherNet/IP
+
+Use builds of [DataLink](https://github.com/eclipse-basyx/basyx-datalink/issues/47) and [Studio](https://github.com/eclipse-basyx/basyx-studio/issues/363) that include the EtherNet/IP extension. This BaSyx extension adds the supplemental semantic ID `https://eclipse.dev/basyx/datalink/ethernetip` to an AID 1.2 interface.
+
+### Read a Logix tag or a CIP attribute
+
+1. On a trusted network, allow the controller host and TCP port in DataLink's [allowlist](./security.md). Use a test controller first.
+2. In Studio's Asset Interfaces app, add an **EtherNet/IP** interface. Choose `nosec` and enter `enip://plc.example.org` as the base. The default port is 44818. For a different port, use a base such as `enip://plc.example.org:44847`.
+3. Leave the slot empty for direct access. Enter a slot from 0 to 255 to route through backplane port 1. Slot 0 sends a routed request.
+4. Create a top-level property called `LiveTemp` of type `number`. For a Logix controller with a REAL tag called `Temp`, choose CIP type `REAL` and enter `Temp` as the tag. Leave the class, instance, attribute and href empty.
+5. For a device with a DINT counter at class 100, instance 1, attribute 5, create a second property called `Counter` of type `integer`. Choose `DINT`, enter those three decimal numbers and leave the tag and href empty. Check the device manual for the actual address and type. A Get Attribute Single response contains bytes without a type identifier.
+6. Use **Read once** to verify the values. Map each property to a matching submodel element and set the polling interval. For the other direction, see [writing a setpoint](./writing.md#ethernetip-setpoint).
+
+### Address fields
+
+| Location | idShort | Value |
+|---|---|---|
+| EndpointMetadata | `base` | `enip://host[:port]` |
+| EndpointMetadata | `enip_slot` | Optional backplane slot |
+| forms | `enip_type` | CIP type from the table below |
+| forms | `enip_tag` | Logix tag, for example `Program:Main.Line[2].Speed` |
+| forms | `enip_class`, `enip_instance`, `enip_attribute` | Alternative to a tag. Class and attribute 1–65535, instance 0–4294967295 |
+
+| Property type | CIP type |
+|---|---|
+| `boolean` | `BOOL` |
+| `number` | `REAL`, `LREAL` |
+| `integer` or `number` | `SINT`, `INT`, `DINT`, `LINT`, `USINT`, `UINT`, `UDINT`, `ULINT` |
+
+Integers must fit the device type and stay within −9007199254740991 to 9007199254740991. Use one scalar per property. Tag paths support controller and program scope, members and individual array elements with up to three indices per member. Use decimal indices without leading zeros. Each name starts with a letter or underscore and has up to 40 ASCII letters, digits or underscores. The whole path can have up to 120 characters.
+
+A Logix controller packs BOOL arrays into 32-bit words. You cannot address their individual bits as BOOL properties. Use a scalar BOOL tag or a Boolean member of a structure instead.
 
 ## Siemens S7
 
