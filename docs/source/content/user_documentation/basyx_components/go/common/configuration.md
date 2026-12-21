@@ -603,7 +603,7 @@ Each `claimMappings` entry contains:
 | `trustedProxyCIDRs` | `[]` | CIDR allowlist for proxies whose forwarded headers may be trusted. An empty list means forwarded headers are never trusted, even when `trustProxyHeaders` is enabled. |
 | `uploadMaxSizeBytes` | `134217728` | Maximum content size in bytes for shared binary uploads and the `/verify` endpoint where exposed. Multipart requests additionally allow up to 2 MiB of form metadata and 1 MiB of framing overhead. |
 | `delegatedOperationResponseMaxSizeBytes` | `1048576` | Maximum JSON response size in bytes from a delegated Submodel Operation. Applies to synchronous and asynchronous invocation in the Submodel Repository and AAS Environment. |
-| `delegation.authMode` | `""` | `Authorization` header sent to a delegated Submodel Operation: `forward` passes the caller's header, `exchange` sends a token from OAuth 2.0 Token Exchange, `none` sends no header. Empty means `forward` when no `delegation.tokenExchange` setting is present. |
+| `delegation.authMode` | `""` | `Authorization` header sent to a delegated Submodel Operation: `forward` passes the caller's header, `exchange` sends a token from OAuth 2.0 Token Exchange, `none` sends no header. Empty means `forward` when no `delegation.tokenExchange` setting is present. Applies in the Submodel Repository, AAS Repository and AAS Environment. |
 | `delegation.tokenExchange.tokenEndpoint` | `""` | Absolute `https` URL of the token endpoint. Required in `exchange` mode. |
 | `delegation.tokenExchange.clientId` | `""` | Client ID for HTTP Basic authentication at the token endpoint. Required in `exchange` mode. |
 | `delegation.tokenExchange.clientSecret` | `""` | Inline client secret. Ignored when `clientSecretPath` is set. |
@@ -1174,7 +1174,8 @@ In containers, paths are resolved inside the container filesystem. Mount the fil
 
 - The BaSyx Configuration Service mainly uses the `postgres` section.
 - Repository, environment, and AASX File Server endpoints use `general.uploadMaxSizeBytes` for uploaded file-content limits.
-- Submodel Repository and AAS Environment use `general.delegatedOperationResponseMaxSizeBytes` for delegated Submodel Operation responses and `general.delegation` for the authentication of the delegated call.
+- Submodel Repository and AAS Environment use `general.delegatedOperationResponseMaxSizeBytes` for delegated Submodel Operation responses.
+- Submodel Repository, AAS Repository and AAS Environment use `general.delegation` for the authentication of the delegated Operation call.
 - Services that process AASX packages use the `general.aasxMax*` settings for expanded package limits.
 - AAS Environment additionally supports `general.aasPreconfigPaths`.
 - AAS Repository, Submodel Repository, and AAS Environment use the registry synchronization settings when enabled.

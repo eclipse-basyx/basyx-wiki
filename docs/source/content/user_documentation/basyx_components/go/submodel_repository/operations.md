@@ -42,7 +42,7 @@ Delegated Operation responses are limited by `general.delegatedOperationResponse
 
 ### Delegated Call Authentication
 
-`general.delegation.authMode` (`GENERAL_DELEGATION_AUTHMODE`) decides which `Authorization` header the Repository sends to the delegation endpoint. It applies to synchronous and asynchronous invocation, including the `$value` routes.
+`general.delegation.authMode` (`GENERAL_DELEGATION_AUTHMODE`) decides which `Authorization` header the Repository sends to the delegation endpoint. It applies to synchronous and asynchronous invocation, including the `$value` routes. The Submodel Repository, the AAS Repository and the AAS Environment all apply it, because they invoke Operations through the same implementation.
 
 - `forward` sends the caller's `Authorization` header unchanged. An empty `authMode` without any `general.delegation.tokenExchange` setting also means `forward`, so existing deployments keep their behavior.
 - `none` sends no `Authorization` header.
