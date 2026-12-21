@@ -99,7 +99,7 @@ Each item under `configuration` becomes an input in the wizard.
 | `service` | no | Compose service ID that receives the environment variable. Required with `environment` if the entry has more than one container. |
 | `default` | no | Initial value. Use a number for `number`, `true` or `false` for `switch` and one of the option values for `select`. |
 | `arm64Default` | no | Initial value on ARM64, for `text` and `select` fields with a string `default`. Use it for images with a separate ARM64 tag. |
-| `description` | no | Help text below the input. |
+| `description` | no | Help text below the input. Not shown for `switch`. |
 | `required` | no | With `true` the user cannot continue while the value is empty. A required `switch` has to be on. |
 | `minLength` | no | Minimum number of characters for `text` and `password` fields. |
 | `format` | no | `base-url` accepts only HTTP(S) URLs without credentials, query parameters or fragment, and removes trailing slashes. Only for `text` fields. |
@@ -128,7 +128,7 @@ The Starter Kit stores the configuration in the URL so that users can share it. 
 
 ## Values from Core Services
 
-The `default` of a `text` field can refer to other containers in the setup, so that a service is connected to BaSyx without user input. Users can also enter the placeholders themselves. The help icon in the field lists the ones available in the current setup.
+The `default` of a `text` field can refer to other containers in the setup, so that a service is connected to BaSyx without user input. It can also refer to a container of the same entry. For example, `http://localhost:{{ services.adminer.externalPort }}` follows the host port the user sets in *Container Config*. Users can also enter the placeholders themselves. The help icon in the field lists the ones available in the current setup.
 
 | Placeholder | Value |
 | --- | --- |
