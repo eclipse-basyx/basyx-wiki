@@ -17,7 +17,8 @@ response for that value. A separate rate sweep used 256 B messages.
 | Direct PATCH | 3.70 / 7.83 | 4.86 / 8.89 | 1000 | — |
 
 “All values” is the highest tested rate where every valid trial
-delivered every distinct value within a one-second grace period.
+confirmed every distinct value by the first collection after a
+one-second grace period. Collection overhead could extend that window.
 “First gap” is the lowest tested rate with a missing value. A dash
 means the test found no gap in the valid trials. At 1,500/s the
 Node-RED PATCH flow had one valid trial. The sender fell behind
