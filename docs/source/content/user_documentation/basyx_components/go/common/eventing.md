@@ -300,7 +300,7 @@ Messages use `application/cloudevents+json` and are marked durable, but durable 
 
 Each backend instance opens one AMQP connection per sink in the background at startup, also while the outbox is empty, so the connection appears in RabbitMQ before the first event. A broker outage does not stop startup or model writes. After a disconnect or a failed attempt, BaSyx reconnects with exponential backoff and jitter from one second up to one minute, and workers do not claim new events during the backoff. Connection attempts time out after five seconds and delivery attempts after ten seconds.
 
-A delivery timeout keeps the connection open. BaSyx closes and reopens it when 64 deliveries remain unconfirmed. A rejected destination, such as a missing queue, uses the event's retry schedule and does not affect other destinations on the same connection. A message larger than the size limit negotiated with the broker fails with `AMQP-PUBLISH-SIZE`.
+A delivery timeout keeps the connection open. If the timeout interrupts a send, BaSyx detaches the sender first and closes the connection only when the broker does not confirm the detach within one second. BaSyx also closes and reopens the connection when 64 deliveries remain unconfirmed. A rejected destination, such as a missing queue, uses the event's retry schedule and does not affect other destinations on the same connection. A message larger than the size limit negotiated with the broker fails with `AMQP-PUBLISH-SIZE`.
 
 Multiple consumers of the same queue share its messages. If each application must receive every event, use separate broker destinations for the applications. With RabbitMQ, publish to an exchange and provision a separate bound queue for each application.
 
