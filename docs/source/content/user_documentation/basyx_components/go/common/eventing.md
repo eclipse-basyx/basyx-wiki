@@ -331,9 +331,11 @@ Preview the events of the sink `amqp` that were queued for the wrong address, th
 ./amqpoutbox retry amqp /queues/missing /queues/basyx.events
 ```
 
-Each command selects up to 100 matching events in queue order and lists their event IDs. `retry` asks for the phrase it shows, such as `RETRY 3`, resets the attempt count, and makes the events due immediately. The normal worker then delivers them with their original IDs and per-entity order and can deliver a duplicate if an earlier acknowledgement was lost. `Committed` confirms the database change. If no event matches, the command exits without a prompt.
+Each command selects up to 100 matching events in queue order and lists their event IDs. `retry` and `discard` then ask for the phrase they show, such as `RETRY 3`. Any other input, or Enter without a phrase, cancels without a change. No transaction stays open at the prompt. If one of the selected events is claimed by a worker, removed, or rerouted when you confirm, the command cancels the whole batch; preview again in that case.
 
-`./amqpoutbox discard amqp /queues/missing` removes the selected events permanently after you type the phrase it shows, such as `DISCARD 3`. Press Enter without a phrase to cancel. No transaction stays open at the prompt. The command cancels the whole batch if one of the selected events is claimed by a worker, removed, or rerouted when you confirm; preview again in that case. Preview and write each time out after 30 seconds. Run the command again while more events remain.
+`retry` resets the attempt count and makes the events due immediately. The normal worker then delivers them with their original IDs and per-entity order and can deliver a duplicate if an earlier acknowledgement was lost. `Committed` confirms the database change. If no event matches, the command exits without a prompt.
+
+`./amqpoutbox discard amqp /queues/missing` removes the selected events permanently after you type the phrase it shows, such as `DISCARD 3`. Preview and write each time out after 30 seconds. Run the command again while more events remain.
 
 ## Security
 

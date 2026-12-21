@@ -50,7 +50,7 @@ This upgrade is not compatible with rolling updates. Outbox workers of 1.1.7 ign
 2. Stop all BaSyx services that share the database. In Kubernetes, scale every BaSyx deployment to zero.
 3. Take a restorable backup of the database.
 4. Run the 1.1.8 Configuration Service and wait until it exits successfully.
-5. If you use the [`amqpoutbox` command](eventing.md#recover-pending-amqp-deliveries), build it again from the 1.1.8 source and grant its database role the columns listed there. A binary built from an earlier source revision does not respect claims.
+5. If you use the [`amqpoutbox` command](eventing.md#recover-pending-amqp-deliveries), build it from the 1.1.8 source and grant its database role the columns listed there. The command first ships with 1.1.8. A binary built from an earlier `main` revision does not respect claims and must be rebuilt.
 6. Start the 1.1.8 services.
 
 The patch needs a brief exclusive lock on `event_outbox` and waits at most five seconds to acquire it. If it cannot get the lock, it fails and leaves the schema state `dirty`. Stop the transactions that hold the table and run the Configuration Service again. Rollback after a successful upgrade requires restoring the backup.

@@ -338,6 +338,9 @@ Submodel Element paths is a policy-content failure; see
 [Match of Elements in Lists](query_language.md#match-of-elements-in-lists).
 An active version that contains such a formula cannot be loaded, so clone it,
 replace that `$match` with `$and`, and activate the clone before upgrading.
+The rejected `$match` never matched in earlier versions, so the rewritten rule
+can grant access that the rule never granted, or deny access when it is
+negated. Check what the new rule allows before you activate it.
 
 Validation does not detect rules that decide differently after an upgrade.
 Policies that load in earlier versions can grant or deny different requests in

@@ -262,9 +262,10 @@ Different element paths in one logical `$match` must share a list wildcard. BaSy
 
 - element paths that share no list wildcard, such as `$sme.A#value` and `$sme.B#value`, or `X[].a` and `Y[].b`, and an unqualified `$sme#value` next to another element path;
 - wildcards at the same depth that address different lists, also lists after `#`, such as `A[].x#semanticId.keys[]` and `A[].y#semanticId.keys[]`;
-- a fixed index and a wildcard for the same list, such as `Batches[0].id` and `Batches[].status`.
+- a fixed index and a wildcard for the same list, such as `Batches[0].id` and `Batches[].status`. The shorthand `#semanticId` reads `#semanticId.keys[0]`, so it counts as a fixed index next to `#semanticId.keys[]`;
+- a list wildcard in a field outside `$sme`, such as `$sm#semanticId.keys[].value`, next to an element path with a list wildcard.
 
-Two fixed indices, such as `Lots[].Parts[0]` and `Lots[].Parts[1]`, are allowed and read different parts of the same lot. Use `$and` for independent comparisons, or put the conditions of each list in their own `$match` under `$and`.
+Two fixed indices, such as `Lots[].Parts[0]` and `Lots[].Parts[1]`, are allowed and read different parts of the same lot. Use `$and` for independent comparisons, or put the conditions of each list in their own `$match` under `$and`. Such a rewrite changes the result, because the rejected `$match` never matched before 1.1.8 and the `$and` can match.
 
 ### Fragment Paths
 
