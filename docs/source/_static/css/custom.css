@@ -46,6 +46,15 @@ table thead th {
     background-color: var(--pst-color-surface) !important;
 }
 
+/* Keep the detailed sequence at reading size and scroll only the diagram. */
+#edc-request-flow .plantuml {
+    overflow-x: auto;
+}
+
+#edc-request-flow img {
+    max-width: none;
+}
+
 /* Mermaid diagram dark mode improvements */
 .mermaid {
     background-color: var(--pst-color-surface, #ffffff) !important;

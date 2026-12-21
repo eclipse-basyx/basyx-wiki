@@ -293,6 +293,20 @@ An unknown proxy ID returns `404` in `none` mode. In `jwt` mode, an unknown prox
 
 See [Writes](#writes) and [Allowlists](#allowlists) for the error codes returned when these checks fail.
 
+<details id="edc-request-flow">
+<summary><strong>Full request sequence</strong></summary>
+
+Follow the branch for your request (`alt`). An optional step (`opt`) runs only when its condition applies. A `break` ends the request with the indicated HTTP status.
+
+For [data transfers](#data-transfers), the BFF can reuse an Endpoint Data Reference (EDR) or negotiate a new one. On narrow screens, scroll the diagram sideways to see the EDC and the partner’s data plane.
+
+```{uml} charts/catena_x_edc_request.puml
+:html_format: svg_img
+:alt: The BFF checks proxy access, handles status locally and forwards management requests to the EDC. Transfers use an existing or newly negotiated EDR to access the partner’s data plane.
+```
+
+</details>
+
 ### Allowlists
 
 If you can browse a partner’s catalog but cannot load data, check both allowlists. The BFF checks the origin and path of each endpoint.

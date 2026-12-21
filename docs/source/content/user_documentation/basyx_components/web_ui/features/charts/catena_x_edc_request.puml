@@ -1,0 +1,74 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontSize 15
+skinparam sequence {
+  ParticipantBackgroundColor #EAF2FF
+  ParticipantBorderColor #305784
+  ArrowColor #305784
+  LifeLineBorderColor #72859C
+  GroupBorderColor #72859C
+}
+
+participant "Web UI" as UI
+participant BFF
+participant "Consumer EDC" as EDC
+participant "Partner\ndata plane" as Data
+
+UI -> BFF: Request with proxy ID
+opt jwt mode
+  BFF -> BFF: Verify token and\ncheck global roles
+  break Token or role check fails
+    BFF --> UI: 401 missing or expired JWT\n403 missing global role
+  end
+end
+BFF -> BFF: Look up proxy\nCheck read roles (jwt only)
+break Unknown proxy or missing read role
+  BFF --> UI: 403 in jwt mode\n404 in none mode
+end
+
+alt Status
+  BFF --> UI: Status and permissions
+else Query, management write, discovery or catalog
+  opt Create, update or delete
+    BFF -> BFF: Check write flag, then\nwrite role (jwt only)
+    break Write disabled or role missing
+      BFF --> UI: 403
+    end
+  end
+  break DSP endpoint blocked for catalog or DSP version lookup
+    BFF --> UI: 400
+  end
+  BFF -> EDC: Call Management API\nwith proxy API key
+  EDC --> BFF: Result
+  BFF --> UI: Return result (mask secrets\nin asset queries)
+else DTR, Submodel, fetch or push
+  opt Push only
+    BFF -> BFF: Check push flag, then\npush role (jwt only)
+    break Push disabled or role missing
+      BFF --> UI: 403
+    end
+  end
+  alt DTR or Submodel with a transfer process ID
+    BFF -> EDC: Get data address\nfor that transfer
+  else New DTR or Submodel transfer, or any fetch or push
+    break DSP endpoint blocked
+      BFF --> UI: 400
+    end
+    opt Fetch or push
+      BFF -> EDC: Find a reusable EDR for\nthe asset and partner
+    end
+    opt No reusable EDR
+      BFF -> EDC: Request catalog and\nnegotiate the offer
+      BFF -> EDC: Poll for EDR and\nget data address
+    end
+  end
+  EDC --> BFF: Data plane endpoint\nand authorization
+  break Data plane address blocked
+    BFF --> UI: 502
+  end
+  BFF -> Data: GET for reads or POST for a push
+  Data --> BFF: Result
+  BFF --> UI: Transfer response
+end
+@enduml
