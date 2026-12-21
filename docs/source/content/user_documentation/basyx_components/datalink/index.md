@@ -48,6 +48,8 @@ If you are new to DataLink, start with [Try the Demo](./getting_started.md). It 
 
 For a cluster, [Run on Kubernetes](./kubernetes.md) adds DataLink to the BaSyx Helm chart in three stages: the plain setup, then Keycloak and Studio, then access control and failover.
 
+The [device benchmarks](./benchmark.md) compare latency, distinct writes and resource use for DataLink, AAS-Camel-DMP and Node-RED on BaSyx Go with PostgreSQL.
+
 Once DataLink runs, [Scenarios](./scenarios.md) covers the setups that come after the first device: a secured OPC UA server, a Modbus device, registries instead of one repository, or events over Kafka. When a mapping does not write what you expect, go to [Troubleshooting](./troubleshooting.md). [Limits](./limits.md) lists what DataLink does not do. Read it before you plan a production setup.
 
 ```{toctree}
@@ -75,6 +77,7 @@ security
 reconfiguration
 scaling
 observability
+benchmark
 limits
 ```
 
