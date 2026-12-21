@@ -42,6 +42,8 @@ Delegated Operation responses are limited by `general.delegatedOperationResponse
 
 ### Delegated Call Authentication
 
+Delegated call authentication is available from BaSyx Go v1.1.8. Earlier releases ignore the `general.delegation` keys without an error and keep forwarding the caller's `Authorization` header.
+
 `general.delegation.authMode` (`GENERAL_DELEGATION_AUTHMODE`) decides which `Authorization` header the Repository sends to the delegation endpoint. It applies to synchronous and asynchronous invocation, including the `$value` routes. The Submodel Repository, the AAS Repository and the AAS Environment all apply it, because they invoke Operations through the same implementation.
 
 - `forward` sends the caller's `Authorization` header unchanged. An empty `authMode` without any `general.delegation.tokenExchange` setting also means `forward`, so existing deployments keep their behavior.
@@ -61,7 +63,7 @@ general:
         - "operation:invoke"
 ```
 
-The environment variables are `GENERAL_DELEGATION_TOKENEXCHANGE_TOKENENDPOINT`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTID`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRET`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH`, `GENERAL_DELEGATION_TOKENEXCHANGE_TARGETAUDIENCE` and `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES`. Separate several scopes in `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES` with commas, for example `read,invoke`.
+The environment variables are `GENERAL_DELEGATION_TOKENEXCHANGE_TOKENENDPOINT`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTID`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRET`, `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH`, `GENERAL_DELEGATION_TOKENEXCHANGE_TARGETAUDIENCE` and `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES`. Separate several scopes in `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES` with commas, for example `read,invoke`. Whitespace around an entry is ignored and blank entries are dropped.
 
 Every BaSyx Go service checks these rules at startup, because they share the configuration loader. A service refuses to start in these cases:
 
@@ -71,7 +73,7 @@ Every BaSyx Go service checks these rules at startup, because they share the con
 - in `exchange` mode, `clientId` is empty;
 - in `exchange` mode, the client secret is empty. When `clientSecretPath` is set, only that file counts: a missing or empty file stops startup even if `clientSecret` is set.
 
-In `exchange` mode, the Repository posts a form to `tokenEndpoint` and authenticates with HTTP Basic authentication using `clientId` and the client secret. Both are form-encoded before Basic encoding, as RFC 6749 section 2.3.1 requires. The form sets the caller's token as `subject_token` and requests an access token (`urn:ietf:params:oauth:token-type:access_token`). `targetAudience` is sent as `audience` and `scopes` as a space-separated `scope`. Both are optional and are left out when empty. The Repository accepts only a `200 OK` response whose `issued_token_type` is an access token and whose `token_type` is `Bearer`. It does not follow redirects from the token endpoint, so the caller's token is never resent to another host.
+In `exchange` mode, the Repository posts a form to `tokenEndpoint` and authenticates with HTTP Basic authentication using `clientId` and the client secret. Both are form-encoded before Basic encoding, as RFC 6749 section 2.3.1 requires. The form sets the caller's token as `subject_token` and requests an access token (`urn:ietf:params:oauth:token-type:access_token`). `targetAudience` is sent as `audience` and `scopes` as a space-separated `scope`. Both are optional and are left out when empty; `scope` is also left out when no non-blank entry remains. A scope value cannot contain spaces (RFC 6749 section 3.3), so a value with a space is sent as two scopes. The Repository accepts only a `200 OK` response whose `issued_token_type` is an access token and whose `token_type` is `Bearer`. It does not follow redirects from the token endpoint, so the caller's token is never resent to another host. With Keycloak, enable standard token exchange on the client named by `clientId`.
 
 There is no fallback to `forward`. If the caller sends no bearer token, or the exchange fails, the invocation stops before the delegation endpoint is contacted. Synchronous invocation then returns `502 Bad Gateway`. Asynchronous invocation produces a failed `OperationResult`.
 
