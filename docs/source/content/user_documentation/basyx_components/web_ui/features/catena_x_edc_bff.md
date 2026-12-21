@@ -147,9 +147,11 @@ The DSP endpoint of each partner must match an entry in the proxy’s [allowlist
 
 ### Access of the Default Proxy
 
+In environment variables, separate role names with commas, as in `CX_EDC_DEFAULT_READ_ROLES=tenant-a,tenant-b`. In the JSON proxy configuration, `readRoles`, `managementWriteRoles` and `dataPushRoles` also accept arrays of strings such as `["tenant-a", "tenant-b"]`.
+
 | Variable | JSON field | Description | Default |
 | --- | --- | --- | --- |
-| `CX_EDC_DEFAULT_READ_ROLES` | `readRoles` | A user needs one of these roles to access the proxy. Use a comma-separated string or a JSON list. If unset, any user who passes the token checks can use the proxy. Ignored with `none`. | - |
+| `CX_EDC_DEFAULT_READ_ROLES` | `readRoles` | A user needs one of these roles to access the proxy. If unset, any user who passes the token checks can use the proxy. Ignored with `none`. | - |
 | `CX_EDC_DEFAULT_ALLOW_MANAGEMENT_WRITES` | `allowManagementWrites` | Allows creating, updating and deleting assets, policies and contracts, see [Writes](#writes) | `false` |
 | `CX_EDC_DEFAULT_MANAGEMENT_WRITE_ROLES` | `managementWriteRoles` | A user needs one of these roles for management writes. Required with `jwt` when management writes are enabled. Ignored with `none`. | - |
 | `CX_EDC_DEFAULT_ALLOW_DATA_PUSH` | `allowDataPush` | Allows sending data to the push assets of partners, see [Writes](#writes) | `false` |
