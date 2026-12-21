@@ -6,7 +6,7 @@ Writes to devices add two groups: whoever edits an AIMC decides which device pro
 
 ## Allowlist
 
-Every connection to an asset goes through the allowlist. It also covers dry runs, single reads and browsing through the admin API. An empty allowlist denies all connections.
+Every network connection to an asset goes through the allowlist. It also covers dry runs, single reads and browsing through the admin API. An empty allowlist denies all asset network connections. Local SocketCAN access is controlled separately by `devices.can`.
 
 ```yaml
 allowlist:
@@ -47,6 +47,8 @@ credentials:
 ```
 
 [MTConnect](./protocols.md#mtconnect) uses the HTTP allowlist and credential bindings. For Basic authentication, use HTTPS and bind the credential to the agent origin, such as `https://agent.example.org`, without the device path.
+
+[CAN](./protocols.md#can) uses operator-defined routes. Allow only the buses and IDs needed. A socketcand RAW connection receives all traffic on that bus and filters locally. Anyone with access to the daemon may also be able to send frames. Restrict access at the gateway and protect the network path.
 
 [EtherNet/IP](./protocols.md#ethernetip) uses unencrypted TCP without authentication. Restrict connectivity to trusted hosts and ports. A single gateway can reach multiple slots. Check the slot and the target address before allowing writes.
 
