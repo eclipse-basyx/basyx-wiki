@@ -10,7 +10,7 @@ A mapping writes to a device when its sinks point to AID property definitions in
 
 A property that DataLink writes must be:
 
-* a property directly under `properties` of an interface, not a nested one and not an action,
+* a property directly under `properties` of an interface or a direct child of a [CAN object](#can-setpoint),
 * of type `boolean`, `integer`, `number` or `string`, without `const`,
 * with a form that writes:
 
@@ -50,6 +50,8 @@ A sink writes the whole payload. A form with an `iolv_byteOffset` other than 0, 
 In BaSyx Studio, the element picker of the mapping editor offers such properties as targets. Studio shows the rules above as findings.
 
 ### CAN setpoint
+
+An AAS source needs events even for a dry run. The [Helm example](./protocols.md#kubernetes-with-the-basyx-helm-chart) enables the event feed with `eventing.feed.enabled: true`. For Compose, enable the AAS Environment event feed and set `events.source: feed` in DataLink, or configure another [event source](./reconfiguration.md). With write permission configured, preview the unsaved mapping before activating it.
 
 Use a frame your application owns and whose other bytes have fixed values. Every write starts from the configured hex template. It overwrites the selected signal and sends the **whole frame**. It does not preserve changes from other senders. Avoid frames with counters, checksums or independently changing fields. Review the full payload in a dry run before enabling live writes.
 
@@ -116,8 +118,8 @@ devices:
 ```
 
 * `aid` and `interface` name the AID submodel and the interface by its idShort.
-* `origin` is the device's address as `scheme://host[:port]`, with `http`, `https`, `mqtt` (or `tcp`), `modbus+tcp` (or `modbus`), `opc.tcp`, `enip`, `s7`, `bacnet` or `snmp`. An IO-Link interface names its master with `http` or `https`, such as `http://master-3.plant.example.com`, not with the `iolink.http` of its `base`. A write goes only to that origin, so an edit of the AID's `base` can not send writes to another host on the allowlist.
-* `properties` lists the property definitions by idShort. It names them only: whoever can edit the AID can still change the register, node, topic, OID, or IO-Link device and parameter behind a listed name. On SNMP, the write community usually reaches every writable object of the agent. On IO-Link, a listed property can be pointed at a parameter such as SystemCommand, and with `iolv_accessRights` `RW` DataLink also retries it. Restrict who may edit the AID where that matters.
+* For CAN use [the local bus or the gateway and bus](#can-setpoint) as `origin`. For other protocols `origin` is the device's address as `scheme://host[:port]`, with `http`, `https`, `mqtt` (or `tcp`), `modbus+tcp` (or `modbus`), `opc.tcp`, `enip`, `s7`, `bacnet` or `snmp`. An IO-Link interface names its master with `http` or `https`, such as `http://master-3.plant.example.com`, not with the `iolink.http` of its `base`. A write goes only to that origin, so an edit of the AID's `base` can not send writes to another host on the allowlist.
+* `properties` lists the property definitions by idShort. Use [Frame.Setpoint](#can-setpoint) for a nested CAN signal. It names them only: whoever can edit the AID can still change the register, node, topic, OID, or IO-Link device and parameter behind a listed name. On SNMP, the write community usually reaches every writable object of the agent. On IO-Link, a listed property can be pointed at a parameter such as SystemCommand, and with `iolv_accessRights` `RW` DataLink also retries it. Restrict who may edit the AID where that matters.
 * `from` lists the submodels whose elements may be sources of the mapping. It is required: DataLink does not start with an entry without it. For a device source, that is the submodel of its AID. Name submodels whose write access you control in the AAS server, such as with ABAC rules, since whoever can change a source element drives the device.
 
 A mapping without a matching entry is invalid, and its finding says what is missing. The allowlist and the [device credentials](./security.md) still apply. A form with its own `security` gets that scheme's credential binding, so a device with separate users for reading and writing needs no further configuration.

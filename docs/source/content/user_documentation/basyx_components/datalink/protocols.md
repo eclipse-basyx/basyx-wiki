@@ -130,7 +130,7 @@ Use builds that include [DataLink #45](https://github.com/eclipse-basyx/basyx-da
 
 1. In Studio's Asset Interfaces app add a **CAN** interface with `nosec`. Keep `application/octet-stream`. In this example the AID is `urn:example:aid` and the interface idShort is `InterfaceCAN`.
 2. Create an object property named `Frame` with CAN ID `can://0x123`. Use the row menu to add two nested properties. Set `LiveTemp` to number, offset 1, length 2, value offset −50. Set `Counter` to integer, offset 3, length 1. Studio puts the references and byte positions in `canv_payloadMapping` on the object's form. For a single signal, put the identifier and positions on a scalar property directly.
-3. Configure a route below and restart DataLink. Map each nested property to an AAS property. Choose **Read once** while the sender is transmitting. DataLink waits up to ten seconds for the next matching frame.
+3. Configure a route below and restart DataLink. Map each nested property to an AAS property. With an authenticated Studio connection to DataLink, choose **Read once** while the sender is transmitting. DataLink waits up to ten seconds for the next matching frame.
 4. For ID `0x123` and bytes `AA 47 00 2D`, the little-endian temperature is 71 − 50 = 21 and the counter is 45. A short frame gives a read error. The next valid frame can supply a value again.
 
 Offsets start at zero. Lengths count bytes, from 1 to 8 per signal. DataLink reads unsigned integers in the exact range through 2⁵³ − 1 and adds the optional value offset. Booleans use 0 and 1. For a string, map distinct integer codes to distinct labels in `canv_enumeratedValues`. Unknown codes give a read error. For sending frames see [CAN setpoint](./writing.md#can-setpoint).
@@ -169,6 +169,9 @@ Check the DataLink image includes CAN support. Run `docker compose up -d --force
 Merge the following into the [chart values](./kubernetes.md). Set `datalink.image.tag` to a build with CAN support if the chart default predates it. The chart merges `datalink.config` into the generated DataLink configuration.
 
 ```yaml
+eventing:
+  feed:
+    enabled: true
 aasEnvironment:
   enabled: true
 datalink:
@@ -186,7 +189,7 @@ datalink:
           gateway: can-gw.plant.example:29536
 ```
 
-Apply your release with the updated values. Every replica that can own this mapping needs access to the gateway. Check the mapping state and the latest value in Studio.
+Apply your release with the updated values. Every replica that can own this mapping needs access to the gateway. Check `kubectl logs -l app.kubernetes.io/component=datalink` and the mapped value in the AAS. For Studio's mapping status and **Read once**, follow [Stage 2 with Keycloak and Studio](./kubernetes.md#stage-2-keycloak-and-basyx-studio) and grant the required roles.
 
 ## EtherNet/IP
 
