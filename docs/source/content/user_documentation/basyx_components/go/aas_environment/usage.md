@@ -105,7 +105,7 @@ Expect HTTP `200` and a response containing:
 }
 ```
 
-The endpoint accepts plain AAS Environment documents using `application/json`, `application/xml`, or `text/xml`. AASX packages use `application/aasx+json`, `application/aasx+xml`, `application/asset-administration-shell+json`, or `application/asset-administration-shell+xml`. Supply the actual format as the `file` part's media type, for example `-F 'file=@environment.aasx;type=application/aasx+json'`. If the part has no media type or `application/octet-stream`, the format is inferred from the extension (`.aasx`, `.json`, or `.xml`) of the optional `fileName` form field or of the file part's filename, and otherwise from the content.
+The endpoint accepts plain AAS Environment documents using `application/json`, `application/xml`, or `text/xml`. AASX packages use `application/aas+zip`, `application/asset-administration-shell-package`, `application/asset-administration-shell-package+xml` or `application/asset-administration-shell-package+json`. The older aliases `application/aasx+json`, `application/aasx+xml`, `application/asset-administration-shell+json` and `application/asset-administration-shell+xml` are still accepted. `/verify` accepts the same types. Supply the actual format as the `file` part's media type, for example `-F 'file=@environment.aasx;type=application/aasx+json'`. If the part has no media type or `application/octet-stream`, the format is inferred from the extension (`.aasx`, `.json`, or `.xml`) of the optional `fileName` form field or of the file part's filename, and otherwise from the content.
 
 Uploads are size-limited. The default maximum uploaded file-content size is 128 MiB (`134217728` bytes), and AASX packages are subject to additional limits on package parts, OPC metadata, individual expanded parts, total expanded content, and thumbnails. See [General Configuration](../common/configuration.md#general) when larger uploads require different limits.
 
@@ -185,7 +185,7 @@ curl -G http://localhost:8090/serialization \
 
 The resulting AASX can be imported through `/upload` with `-F 'file=@exported-environment.aasx;type=application/aasx+json'`. Plain XML and XML-based AASX representations are also available; always send an explicit `Accept` header so the chosen representation is unambiguous.
 
-`Accept: application/aas+zip`, the AASX media type of the IDTA OpenAPI and Part 5, returns an AASX package with an XML specification part and the response `Content-Type` `application/aas+zip`. To import such a package through `/upload`, declare the file part as `application/aasx+xml`.
+`Accept: application/aas+zip`, the AASX media type of the IDTA OpenAPI and Part 5, returns an AASX package with an XML specification part and the response `Content-Type` `application/aas+zip`. The package can be sent to `/upload` or `/verify` with the response `Content-Type`.
 
 ### Export Limits
 
