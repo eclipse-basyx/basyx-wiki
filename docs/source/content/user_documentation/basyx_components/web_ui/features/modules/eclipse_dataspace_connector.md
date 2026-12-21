@@ -102,9 +102,17 @@ The form shows a preview of the resulting asset. If the data source requires OAu
 
 ![Eclipse Dataspace Connector - Create Asset from AAS Infrastructure](../images/modules/edc/edc_create_asset_from_aas_infrastructure.png)
 
-This dialog registers an AAS and its Submodels as EDC assets:
+The **Create Asset from AAS Infrastructure** and **Send Data** dialogs list infrastructures with the following endpoints.
 
-1. Select an **infrastructure**. All configured infrastructures that provide AAS are offered, not only the selected one. For an infrastructure secured with OAuth2 you can log in from the dialog.
+| Template | Required endpoints |
+| --- | --- |
+| `full` | AAS Repository and Submodel Repository, even when creating only the AAS asset |
+| `identifiable` | AAS Repository |
+| `mono-repo`, `mono-all` | AAS Environment |
+
+The `catena-x` infrastructure selects the EDC. Choose a separate source infrastructure for the AAS.
+
+1. Select an **infrastructure**. For an infrastructure secured with OAuth2 you can sign in from the dialog.
 2. Select an **AAS**. Initially no Submodels are selected. Choose the ones to offer or use **Select all submodels** to select all listed Submodels.
 3. Check the preview. The upper pane shows the selected AAS or Submodel and the lower pane shows its EDC asset.
 4. Select **Create AAS and Submodel Assets** to register both. To register only the AAS or only the selected Submodels, use **Create AAS Asset** or **Create Submodel Assets** (**Create Submodel Asset** for one selection).
@@ -197,7 +205,7 @@ Depending on the kind of dataset, the module offers an action below it.
 
 For a dataset that provides data, **Fetch Data** gets the data from the partner’s data plane. It reuses an Endpoint Data Reference (EDR) for that asset and partner when possible. If the lookup fails or no usable EDR is available, the BFF negotiates a contract and waits for a new EDR. Each negotiation adds a contract agreement on both connectors. The fetched data appears below the dataset. The title identifies an AAS or Submodel.
 
-For a fetched **Submodel**, **Import Submodel** posts it to the Submodel Repository or AAS Environment of an infrastructure of your choice. Only infrastructures with one of these endpoints are offered. If the import fails, e.g. because the Submodel already exists there, the dialog says why.
+For a fetched **Submodel**, **Import Submodel** posts it to a Submodel Repository (`full`) or AAS Environment (`mono-repo` or `mono-all`). The dialog only lists infrastructures with the corresponding endpoint. If the import fails, for example because the Submodel already exists, the dialog explains why.
 
 Digital Twin Registries and Submodel Services give access to many AAS or Submodels and are queried through their own API, so they have no **Fetch Data** action. Use the [CatenaXplorer](catenaxplorer.md) to browse the Digital Twin Registry of a partner.
 
@@ -207,7 +215,7 @@ Digital Twin Registries and Submodel Services give access to many AAS or Submode
 
 **Send Data** appears for a push asset when `@id`, `displayName` or `description` contains the word `push`. A match in `name` alone does not count. The button opens a dialog for sending an AAS or Submodel to the partner. If you lack data push permission, the button is disabled and the tooltip explains why.
 
-1. Select an **infrastructure** and an **AAS**. The dialog preselects all loaded Submodels. Keep at least one selected for **Send AAS**, or exactly one for **Send Submodel**.
+1. Select a [source infrastructure](#create-asset-from-aas-infrastructure) and an **AAS**. The dialog preselects all loaded Submodels. Keep at least one selected for **Send AAS**, or exactly one for **Send Submodel**.
 2. Check the preview of the **AAS Environment** to send. If a single Submodel is selected, it is shown on its own as well. If the AAS Environment doesn't conform to the AAS metamodel, e.g. because of an invalid `idShort`, a warning below the preview names the first issues. You can still send it, but the partner may refuse it.
 3. Select **Send AAS** to send the AAS Environment with the selected Submodels, or **Send Submodel** to send the single selected Submodel.
 

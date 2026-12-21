@@ -98,10 +98,15 @@ Selecting a descriptor shows its details. Switch between **Details** and **JSON*
 
 What happens with a Submodel descriptor depends on the access mode:
 
-- **direct**: **Open Submodel** loads the Submodel from the `SUBMODEL-3.0` endpoint of the descriptor and opens it in the Submodel editor (if `ALLOW_EDITING` is enabled), otherwise in the Submodel viewer; on a phone in the visualization. The CatenaXplorer checks first that the endpoint returns a Submodel with the ID of the descriptor, so a wrong `href` can't make you edit another Submodel.
+- **direct**: **Open Submodel** prefers `SUBMODEL-3.0`, followed by other `SUBMODEL-3.x` interfaces, `SUBMODEL-REPOSITORY-3.0` and other `SUBMODEL-REPOSITORY-3.x` interfaces. The selected endpoint needs an `href` that returns the Submodel identified by the descriptor. CatenaXplorer checks the ID before opening the editor (with `ALLOW_EDITING`) or the viewer. On a phone it opens the visualization.
 - **edc**: **Load Submodel** fetches the Submodel through the EDC and shows it below the descriptor, as a **Table** of its SubmodelElements or as **JSON**. **Reload Submodel** fetches it again. Submodels loaded through the EDC are read-only and can't be opened in the editor.
 
-In the **edc** access mode, the endpoint of the Submodel descriptor needs complete DSP information: `subprotocol` `DSP` and a `subprotocolBody` with the asset ID and the DSP endpoint of the provider, e.g. `id=<asset ID>;dspEndpoint=https://provider.example/api/v1/dsp`. The BFF negotiates this asset and gets the Submodel from the `href` through the data plane of the provider.
+In **edc** mode, CatenaXplorer selects the first endpoint with `subprotocol: DSP` and a nonempty `subprotocolBody`. If none matches, it selects the first endpoint with a nonempty body. The selected endpoint must contain both fields below in its `protocolInformation` object.
+
+- `href` with the Submodel URL
+- `subprotocolBody` with the asset ID and provider DSP endpoint, for example `id=<asset ID>;dspEndpoint=https://provider.example/api/v1/dsp`
+
+The BFF uses the asset ID to negotiate access and fetches the Submodel through the provider's data plane.
 
 ```{tip}
 To fetch other assets of a partner, or to send AAS and Submodels to a partner, use the **Catalog** of the [Eclipse Dataspace Connector](eclipse_dataspace_connector.md#catalog) module.
@@ -146,7 +151,7 @@ Changes use the AAS Registry API of the DTR (`POST`, `PUT` and `DELETE` on `/she
 | `502 CATALOG_REQUEST_FAILED` or `502 CONTRACT_NEGOTIATION_FAILED` | Check the upstream status in the message. For example, `Catalog request failed (401)` means the administrator should check the EDC API key and header. |
 | The upstream status is 400 during a transfer | Check the error details, the partner’s DSP endpoint, DSP version and policy requirements. |
 | EDR polling timeout | The negotiation didn't finish in time. Check whether your EDC fulfills the policy of the partner's DTR asset; raise `CX_EDC_EDR_POLLING_ATTEMPTS` if negotiations are slow. |
-| *This submodel descriptor has no complete DSP endpoint information.* | The partner has to add `subprotocol: DSP` and a `subprotocolBody` with `id` and `dspEndpoint` to the endpoint. |
+| *This submodel descriptor has no complete DSP endpoint information.* | Ask the partner to check the [selected endpoint](#loading-submodels). Its `protocolInformation` needs a nonempty `href` and a `subprotocolBody` containing both `id` and `dspEndpoint`. |
 | *The endpoint resolved to Submodel "…", but the descriptor identifies "…".* | The `href` of the Submodel descriptor points to another Submodel; correct the descriptor. |
 | *The standalone Submodel viewer/editor is disabled in this deployment.* | Enable `SM_VIEWER_EDITOR` to open Submodels from the CatenaXplorer. |
 | *Untrusted endpoint blocked.* | The Submodel endpoint is on an origin the infrastructure doesn't trust; add it to `trustedOrigins` of the infrastructure. |
