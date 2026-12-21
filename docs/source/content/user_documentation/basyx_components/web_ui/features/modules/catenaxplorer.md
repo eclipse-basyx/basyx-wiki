@@ -49,7 +49,7 @@ In the **edc** access mode, the sidebar starts with the **Business partner** sel
 
 Selecting a partner sends no request and clears the results of the previous partner. Select **Load all descriptors** to start: the BFF requests the catalog of the partner, negotiates its Digital Twin Registry asset (`cx-taxo:DigitalTwinRegistry`) and queries the registry through the data plane of the partner. A status shows whether the partner is **Not loaded**, **Loading**, **Ready** or whether loading failed. **Reload all descriptors** loads them again.
 
-The contract negotiation takes a few seconds the first time. The CatenaXplorer reuses the resulting transfer process for later requests to the same partner, so further pages, searches and Submodels load faster.
+CatenaXplorer reuses the DTR transfer for further pages and searches. The first request for a different Submodel asset needs a separate negotiation. Later requests can reuse its transfer for the same proxy, partner, DSP endpoint and asset ID.
 
 ### Saving a Partner
 
@@ -58,7 +58,7 @@ After a partner entered by hand was loaded successfully, **Save partner** adds i
 Partners can also be added, edited, removed and set as default in **Settings → Manage Infrastructures**, when editing the Catena-X infrastructure.
 
 ```{important}
-The BFF only contacts partners whose DSP address starts with a prefix in `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES`. Adding a partner in the browser doesn't change this allowlist.
+The BFF checks the partner’s DSP address against the proxy’s [allowlist](../catena_x_edc_bff.md#allowlists). Adding a partner in the browser does not change this allowlist.
 ```
 
 ---
@@ -80,7 +80,7 @@ The search uses the `assetIds` filter of the registry (`GET /shell-descriptors?a
 - **direct**: the request to the DTR. Credentials are replaced by a placeholder, e.g. `Bearer <ACCESS_TOKEN>`.
 - **edc**: the request to the BFF, which adds the EDC credentials on the server.
 
-The selected descriptor is kept in the URL (query parameter `descriptor`), so a link to the CatenaXplorer opens the same descriptor again.
+The `descriptor` query parameter identifies the selected descriptor. Open the link with the same infrastructure selected. In `edc` mode the link omits the partner, so CatenaXplorer starts with the default partner. If the descriptor belongs to another partner, select that partner, load its descriptors and select the descriptor again.
 
 ---
 
@@ -142,9 +142,9 @@ Changes use the AAS Registry API of the DTR (`POST`, `PUT` and `DELETE` on `/she
 | *Load descriptors for the selected business partner before searching.* | Select **Load all descriptors** first. |
 | `400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED` | Add the prefix of the partner's DSP address to `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` of the BFF. |
 | `502 DATA_PLANE_ADDRESS_NOT_ALLOWED` | Add the data plane origin named in the error to `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES` of the BFF. |
-| `403 EDC_PROXY_READ_ROLE_MISSING` | You lack the read role of the EDC proxy; ask your administrator for the role named in the message. |
-| `502 EDC_MANAGEMENT_API_UNAUTHORIZED` | Your EDC refuses the BFF, e.g. for a wrong API key: check the EDC proxy in the BFF. |
-| Loading fails with another `400` for a partner | The partner probably doesn't support DSP 2025-1. |
+| `403 EDC_PROXY_READ_ROLE_MISSING` | Ask your administrator to check `catenaX.edc.proxyId` first. An unknown ID gives the same error. For a known proxy, compare its `readRoles` with the [roles in your token](../catena_x_edc_bff.md#authentication). |
+| `502 CATALOG_REQUEST_FAILED` or `502 CONTRACT_NEGOTIATION_FAILED` | Check the upstream status in the message. For example, `Catalog request failed (401)` means the administrator should check the EDC API key and header. |
+| The upstream status is 400 during a transfer | Check the error details, the partner’s DSP endpoint, DSP version and policy requirements. |
 | EDR polling timeout | The negotiation didn't finish in time. Check whether your EDC fulfills the policy of the partner's DTR asset; raise `CX_EDC_EDR_POLLING_ATTEMPTS` if negotiations are slow. |
 | *This submodel descriptor has no complete DSP endpoint information.* | The partner has to add `subprotocol: DSP` and a `subprotocolBody` with `id` and `dspEndpoint` to the endpoint. |
 | *The endpoint resolved to Submodel "…", but the descriptor identifies "…".* | The `href` of the Submodel descriptor points to another Submodel; correct the descriptor. |

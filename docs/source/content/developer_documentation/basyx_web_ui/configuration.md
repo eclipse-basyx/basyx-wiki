@@ -424,7 +424,7 @@ An infrastructure with the `catena-x` template can reach the Digital Twin Regist
     catenaX:
       accessMode: edc                       # or direct
       edc:
-        proxyId: <bff-proxy-id>             # optional, default: default
+        proxyId: default                    # required for configured partners
         defaultPartnerId: <partner-id>      # optional
         partners:
           - id: <partner-id>

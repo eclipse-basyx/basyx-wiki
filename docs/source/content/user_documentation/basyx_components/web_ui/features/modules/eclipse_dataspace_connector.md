@@ -19,13 +19,12 @@ The module never talks to the EDC directly. All requests go through the [Catena-
 
 ## Requirements
 
-The module is shown in the **Modules** menu only when all of the following apply:
+The **Modules** menu shows the module when both conditions apply.
 
 - The Web UI runs on a **desktop** device. The module is not available on mobile devices.
 - The selected infrastructure uses the **`catena-x`** infrastructure template.
-- The [Catena-X EDC BFF](../catena_x_edc_bff.md) is running and reachable under `/api/catena-x/edc/` of the Web UI, e.g. as integrated BFF with `CX_EDC_BFF_ENABLED=true`.
 
-The module uses the EDC proxy that the selected infrastructure names in `catenaX.edc.proxyId`, or the proxy `default` if it names none. The business partners in the **Catalog** tab are the partners configured for that infrastructure. See [Infrastructure configuration](../catena_x_edc_bff.md#infrastructure-configuration).
+To use the module, the [Catena-X EDC BFF](../catena_x_edc_bff.md) must be reachable under `/api/catena-x/edc/` of the Web UI. The menu does not check connectivity. Set `catenaX.edc.proxyId` in the selected infrastructure, including `proxyId: default` when using the default proxy with configured partners. Without this field, the YAML parser drops the **Catalog** partner list. See [Infrastructure configuration](../catena_x_edc_bff.md#infrastructure-configuration).
 
 ```{important}
 Two kinds of writes are off by default and have to be allowed for the EDC proxy in the BFF, see [Writes](../catena_x_edc_bff.md#writes):
@@ -80,8 +79,8 @@ IDs that contain a `/` are refused when a resource is created. The EDC can't add
 | **All** | All assets |
 | **Digital Twin Registry** | Assets with the Catena-X type `cx-taxo:DigitalTwinRegistry` |
 | **Submodel Service** | Assets with the Catena-X type `cx-taxo:SubmodelBundle` |
-| **Push Asset** | Assets that receive data, e.g. an AAS or Submodel sent to them (ID, name or description contains the word `push`) |
-| **Digital Product Passport** | Assets whose ID, name or description mentions `DPP` or `Digital Product Passport` |
+| **Push Asset** | Assets whose `@id`, `displayName` or `description` contains the word `push` |
+| **Digital Product Passport** | Assets whose `@id`, `displayName` or `description` contains `DPP` or `Digital Product Passport` |
 | **Asset Administration Shell** | Assets of a single AAS |
 | **Submodel** | Assets of a single Submodel, including all assets with the Catena-X type `cx-taxo:Submodel` |
 
@@ -104,11 +103,11 @@ The form shows a preview of the resulting asset. If the data source requires OAu
 This dialog registers an AAS and its Submodels as EDC assets:
 
 1. Select an **infrastructure**. All configured infrastructures that provide AAS are offered, not only the selected one. For an infrastructure secured with OAuth2 you can log in from the dialog.
-2. Select an **AAS**. All its Submodels are selected; deselect the ones you don't want to offer.
-3. Check the preview: the upper part shows the selected AAS or Submodel, the lower part the asset created for it.
-4. Select **Create**.
+2. Select an **AAS**. Initially no Submodels are selected. Choose the ones to offer or use **Select all submodels** to select all listed Submodels.
+3. Check the preview. The upper pane shows the selected AAS or Submodel and the lower pane shows its EDC asset.
+4. Select **Create AAS and Submodel Assets** to register both. To register only the AAS or only the selected Submodels, use **Create AAS Asset** or **Create Submodel Assets** (**Create Submodel Asset** for one selection).
 
-The module creates one asset for the AAS and one for each selected Submodel:
+The combined action creates one asset for the AAS and one for each selected Submodel. With no Submodels selected it creates only the AAS asset.
 
 - The **asset ID** is the base64-encoded ID of the AAS or Submodel. A Submodel used by several AAS therefore gets a single asset.
 - The `baseUrl` is the endpoint of the AAS or Submodel. Consumers can only read it and paths below it (`proxyPath` is `true`; `proxyBody`, `proxyMethod` and `proxyQueryParams` are `false`).
@@ -192,7 +191,7 @@ Depending on the kind of dataset, the module offers an action below it.
 
 ![Eclipse Dataspace Connector - Fetch Data](../images/modules/edc/edc_catalog_fetch_data.png)
 
-For a dataset that provides data, **Fetch Data** gets the data from the data plane of the partner. It reuses an Endpoint Data Reference (EDR) your EDC already holds for the asset; only without one, it negotiates a contract for the asset and waits for the EDR. Each negotiation adds a contract agreement on both connectors. The fetched data is shown below the dataset. If it is an AAS or a Submodel, the title says so.
+For a dataset that provides data, **Fetch Data** gets the data from the partner’s data plane. It reuses an Endpoint Data Reference (EDR) for that asset and partner when possible. If the lookup fails or no usable EDR is available, the BFF negotiates a contract and waits for a new EDR. Each negotiation adds a contract agreement on both connectors. The fetched data appears below the dataset. The title identifies an AAS or Submodel.
 
 For a fetched **Submodel**, **Import Submodel** posts it to the Submodel Repository or AAS Environment of an infrastructure of your choice. Only infrastructures with one of these endpoints are offered. If the import fails, e.g. because the Submodel already exists there, the dialog says why.
 
@@ -202,9 +201,9 @@ Digital Twin Registries and Submodel Services give access to many AAS or Submode
 
 ![Eclipse Dataspace Connector - Send Data](../images/modules/edc/edc_catalog_send_data.png)
 
-For a **push asset** (a dataset whose ID, name or description contains the word `push`), **Send Data** opens a dialog for sending an AAS or Submodel to the partner. It needs data push to be allowed for you; otherwise the button is disabled and its tooltip says why.
+**Send Data** appears for a push asset when `@id`, `displayName` or `description` contains the word `push`. A match in `name` alone does not count. The button opens a dialog for sending an AAS or Submodel to the partner. If you lack data push permission, the button is disabled and the tooltip explains why.
 
-1. Select an **infrastructure** and an **AAS**. All its Submodels are selected; deselect the ones you don't want to send.
+1. Select an **infrastructure** and an **AAS**. The dialog preselects all loaded Submodels. Keep at least one selected for **Send AAS**, or exactly one for **Send Submodel**.
 2. Check the preview of the **AAS Environment** to send. If a single Submodel is selected, it is shown on its own as well. If the AAS Environment doesn't conform to the AAS metamodel, e.g. because of an invalid `idShort`, a warning below the preview names the first issues. You can still send it, but the partner may refuse it.
 3. Select **Send AAS** to send the AAS Environment with the selected Submodels, or **Send Submodel** to send the single selected Submodel.
 
@@ -216,12 +215,13 @@ If sending gets no answer in time, the dialog says so: the data may still have r
 
 ## Error Messages
 
-Failed requests are shown in a message with the error of the BFF or the EDC, e.g. the validation messages of the EDC Management API. When the BFF refuses a request for missing rights, the message names the reason, e.g. the role you need. The most common errors:
+The module shows the error from the BFF or the EDC, including any validation messages. For a missing role, the administrator must look up the accepted roles in the BFF configuration.
 
 | Error | Cause | Solution |
 | --- | --- | --- |
 | `403 EDC_MANAGEMENT_WRITES_DISABLED`, `403 EDC_DATA_PUSH_DISABLED` | Management writes or data push are not allowed for the EDC proxy | Allow them in the BFF, see [Writes](../catena_x_edc_bff.md#writes) |
-| `403 EDC_MANAGEMENT_WRITE_ROLE_MISSING`, `403 EDC_DATA_PUSH_ROLE_MISSING`, `403 EDC_PROXY_READ_ROLE_MISSING` | You lack a role the EDC proxy requires | Ask your administrator for the role named in the message |
+| `403 EDC_PROXY_READ_ROLE_MISSING` | Unknown proxy ID or missing read role | Ask your administrator to verify `catenaX.edc.proxyId` and compare `readRoles` with the [roles in your token](../catena_x_edc_bff.md#authentication) |
+| `403 EDC_MANAGEMENT_WRITE_ROLE_MISSING`, `403 EDC_DATA_PUSH_ROLE_MISSING` | Missing write or push role | Ask your administrator to compare the proxy’s `managementWriteRoles` or `dataPushRoles` with your token |
 | `400 EDC_ID_NOT_ADDRESSABLE` | The ID contains a `/` | Use an ID without `/` |
 | `400 EDC_REDACTED_SECRET` | `<redacted>` was left in a new asset or in a changed data address | Enter the secret again |
 | `400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED` | The DSP address of the partner is not in the allowlist of the BFF | Add its prefix to `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` |
@@ -229,4 +229,4 @@ Failed requests are shown in a message with the error of the BFF or the EDC, e.g
 | `502 EDC_MANAGEMENT_API_UNAUTHORIZED` | Your EDC refuses the BFF, e.g. for a wrong API key | Check the API key of the EDC proxy in the BFF |
 | `502 DATA_PLANE_REDIRECT_REFUSED` | The data plane of the partner answered with a redirect | Ask the partner for the final data plane address |
 
-All error codes are listed in [Error codes](../catena_x_edc_bff.md#error-codes).
+See [BFF error codes](../catena_x_edc_bff.md#error-codes) for transfer errors and other failures.

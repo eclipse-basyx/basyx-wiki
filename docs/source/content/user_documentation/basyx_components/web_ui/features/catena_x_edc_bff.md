@@ -35,29 +35,32 @@ The BFF is disabled by default. There are three ways to run it.
 
 ### Integrated in the Web UI Container
 
-The `eclipsebasyx/aas-gui` image contains the compiled BFF. With `CX_EDC_BFF_ENABLED=true`, the container starts it next to nginx on `127.0.0.1:${CX_EDC_BFF_PORT}` (default `3001`) and nginx forwards `/api/catena-x/edc/` to it.
+With `CX_EDC_BFF_ENABLED=true`, the `eclipsebasyx/aas-gui` container starts the BFF alongside nginx. By default, nginx forwards `/api/catena-x/edc/` to `http://127.0.0.1:3001`. The BFF itself listens on all container interfaces on `CX_EDC_BFF_PORT` (default `3001`).
+
+```{warning}
+Use this example only for local testing on a trusted host and an isolated container network. With `CX_EDC_BFF_AUTH_MODE=none`, anyone who can reach nginx or the BFF can read EDC resources and initiate transfers. Leave management writes and data push disabled. For shared deployments, use [JWT authentication](#authentication) and [roles for writes](#writes).
+```
+
+Set `CX_EDC_DEFAULT_API_KEY` in your environment and create [basyx-infra.yml](#infrastructure-configuration) next to the Compose file. Replace the example addresses in both files.
 
 ```yaml
 services:
   aas-web-ui:
     image: eclipsebasyx/aas-gui
     ports:
-      - "3000:3000"            # publish only the UI port, never 3001
+      - "127.0.0.1:3000:3000"
     volumes:
-      - ./basyx-infra.yml:/basyx-infra.yml
+      - ./basyx-infra.yml:/basyx-infra.yml:ro
     environment:
       CX_EDC_BFF_ENABLED: "true"
       CX_EDC_BFF_AUTH_MODE: "none"
       CX_EDC_DEFAULT_MANAGEMENT_URL: "https://consumer-edc.example.com/management"
-      CX_EDC_DEFAULT_API_KEY: "${CX_EDC_DEFAULT_API_KEY}"
+      CX_EDC_DEFAULT_API_KEY: "${CX_EDC_DEFAULT_API_KEY:?Set the EDC Management API key}"
       CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES: "https://provider-edc.example.com/api/v1/dsp"
       CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES: "https://provider-dataplane.example.com/api/public"
-      # Only for the Eclipse Dataspace Connector module, see Writes:
-      CX_EDC_DEFAULT_ALLOW_MANAGEMENT_WRITES: "true"
-      CX_EDC_DEFAULT_ALLOW_DATA_PUSH: "true"
 ```
 
-A complete example, including `.env` and `basyx-infra.yml`, is the [CatenaXplorer EDC Standalone example](https://github.com/eclipse-basyx/basyx-aas-web-ui/tree/main/examples/CatenaXplorerEdcStandalone). Its `.env.example` runs without sign-in and with writes off; `.env.jwt.example` adds sign-in with an identity provider and allows writes per role.
+The [CatenaXplorer EDC Standalone example](https://github.com/eclipse-basyx/basyx-aas-web-ui/tree/main/examples/CatenaXplorerEdcStandalone) includes the Compose file and infrastructure configuration. Its `.env.example` disables sign-in and writes. The `.env.jwt.example` file shows how to allow writes by role with an identity provider.
 
 ### Separate BFF Container
 
@@ -66,10 +69,6 @@ The Dockerfile of the Web UI has a build target `edc-bff-stage` that contains on
 ### Local Development
 
 For running the BFF next to the Vite dev server (`pnpm bff:build`, `pnpm bff:start`, `pnpm bff:dev`), see the [Catena-X EDC BFF guide](https://github.com/eclipse-basyx/basyx-aas-web-ui/blob/main/Docs/CatenaXEdcBffDevelopment.md) in the Web UI repository.
-
-```{warning}
-`CX_EDC_BFF_AUTH_MODE=none`, as in the example above, trusts every request that reaches the Web UI: every user can write once a write flag is set. Use it only when access to the Web UI is controlled by the deployment, e.g. an internal network, VPN or a protected ingress, or switch to [`jwt`](#authentication).
-```
 
 If you run the BFF behind your own reverse proxy or ingress, allow request bodies of 16 MB and a read timeout above the longest data transfer for `/api/catena-x/edc/`, see [Data transfers](#data-transfers).
 
@@ -104,7 +103,7 @@ infrastructures:
 | Field | Description |
 | --- | --- |
 | `catenaX.accessMode` | `edc` reaches DTR and Submodels of partners through the EDC; `direct` uses the `digitalTwinRegistry` and `submodelService` endpoints of the infrastructure without an EDC |
-| `catenaX.edc.proxyId` | ID of the EDC proxy in the BFF, see [Multiple EDC proxies](#multiple-edc-proxies). Without it, the Web UI uses the proxy `default` |
+| `catenaX.edc.proxyId` | ID of the [EDC proxy](#multiple-edc-proxies). Set `proxyId: default` to use the default proxy with configured partners. If omitted, requests still use `default`, but the YAML parser discards the partner settings. |
 | `catenaX.edc.partners` | Business partners, each with `id`, optional `name`, `counterPartyId` (the BPN of the partner) and `counterPartyAddress` (its DSP endpoint) |
 | `catenaX.edc.defaultPartnerId` | Partner selected by default; without it the first partner |
 | `catenaX.edc.defaultCounterPartyId`, `defaultCounterPartyAddress` | Older way to configure a single partner, still supported |
@@ -113,7 +112,7 @@ infrastructures:
 
 With `CX_EDC_BFF_AUTH_MODE=jwt`, set `security.type: oauth2` with the issuer and client of your identity provider, so the Web UI sends a token, see [Authentication](#authentication).
 
-The DSP address of every partner must start with one of the prefixes in `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES`. With `ENDPOINT_CONFIG_AVAILABLE=true`, users can also manage partners in **Settings → Manage Infrastructures**; these changes are stored in the browser, while credentials, allowlists and roles remain BFF settings.
+The DSP endpoint of each partner must match an entry in the proxy’s [allowlist](#allowlists). With `ENDPOINT_CONFIG_AVAILABLE=true`, users can also manage partners in **Settings → Manage Infrastructures**. The browser stores these changes locally. Credentials, allowlists and roles remain in the BFF.
 
 ---
 
@@ -172,7 +171,7 @@ The addresses in the allowlist variables are added to the allowlists of every pr
 | `CX_EDC_EDR_POLLING_INTERVAL_MS` | `edrPollingIntervalMs` | Delay between these attempts, 250 to 30000 | `2000` |
 
 ```{note}
-Empty variables are ignored, e.g. those set by `${VAR:-}` in Docker Compose. They don't override a value from `CX_EDC_PROXY_CONFIG_*`.
+Blank `CX_EDC_DEFAULT_*` variables do not override the corresponding proxy fields in `CX_EDC_PROXY_CONFIG_*`. To use the defaults for `CX_EDC_BFF_AUTH_MODE` and `CX_EDC_BFF_UPSTREAM_URL`, omit those variables. An empty auth mode prevents startup. An empty upstream URL selects `http://catena-x-edc-bff:3001` even with the integrated BFF enabled.
 ```
 
 ### Multiple EDC Proxies
@@ -251,13 +250,13 @@ Every user sees both infrastructures in the Web UI; the BFF refuses the one of t
 | Who is asking | Unknown: the BFF trusts every client that reaches it | The user of the bearer token, checked against `CX_EDC_BFF_AUTH_JWKS_URL` and, when set, issuer and audience |
 | Reading | Everyone, through every proxy; `readRoles` are ignored | Every user with one of `CX_EDC_BFF_REQUIRED_ROLES` (when set) and, on a proxy with `readRoles`, one of them |
 | Writes and data push | Everyone, once the flag of the proxy is set; roles are ignored | Users who may read through the proxy and have one of its roles for the write, once its flag is set |
-| Use for | Local development, or a Web UI that only trusted users can reach | Every Web UI that users reach through a shared network |
+| Use for | Local development on an isolated network with trusted clients | Shared deployments |
 
 The roles add up: every request needs one of `CX_EDC_BFF_REQUIRED_ROLES`, a request to a proxy with `readRoles` one of them as well, and a write one of the proxy's roles for it on top. Roles are read from the `roles` and `realm_access.roles` claims of the token and from the roles of one client in `resource_access`: `CX_EDC_BFF_AUTH_CLIENT_ID`, by default `CX_EDC_BFF_AUTH_AUDIENCE`. Roles of other clients and the `scope` don't count, as other clients' roles are managed for other applications and users can request optional scopes themselves. In Keycloak, create them as realm roles or as client roles of that client, by default the client in the audience; a composite role, e.g. `edc-admin` containing `tenant-a`, saves assigning both.
 
 With `jwt`, the Web UI sends the token of the selected infrastructure, so configure the infrastructure with `security.type: oauth2`. Without it, every request fails with `401 MISSING_BEARER_TOKEN`. Never put OAuth2 client credentials in the browser configuration.
 
-Every request passes these checks in this order. Each refusal names the check in its error code:
+The diagram shows the permission checks for common requests. The error code identifies the failed check.
 
 ```mermaid
 flowchart TD
@@ -280,20 +279,23 @@ flowchart TD
   writeFlag -- yes --> writeRole{"jwt: one of managementWriteRoles?"}
   writeRole -- no --> e403writeRole["403 EDC_MANAGEMENT_WRITE_ROLE_MISSING"]
   writeRole -- "yes, or auth mode none" --> management
-  kind -- "catalog, DTR, Submodels, fetch data" --> allowlists
+  kind -- "catalog" --> dsp{"Partner DSP endpoint allowed?"}
+  dsp -- no --> eDsp["400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED"]
+  dsp -- yes --> management
+  kind -- "DTR, Submodels, fetch data" --> allowlists
   kind -- "push data" --> pushFlag{"allowDataPush?"}
   pushFlag -- no --> e403pushFlag["403 EDC_DATA_PUSH_DISABLED"]
   pushFlag -- yes --> pushRole{"jwt: one of dataPushRoles?"}
   pushRole -- no --> e403pushRole["403 EDC_DATA_PUSH_ROLE_MISSING"]
   pushRole -- "yes, or auth mode none" --> allowlists
-  allowlists{"Partner DSP endpoint and data plane<br/>on the allowlists?"}
+  allowlists{"DSP endpoint allowed when requested<br/>and data plane allowed?"}
   allowlists -- no --> eAllowlist["400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED,<br/>502 DATA_PLANE_ADDRESS_NOT_ALLOWED"]
   allowlists -- yes --> partner["Consumer EDC and partner data plane"]
 ```
 
 ### Allowlists
 
-The BFF only contacts partner endpoints that start with an allowed prefix:
+The BFF checks the origin and path of partner endpoints against two separate allowlists. A catalog request only needs the DSP allowlist.
 
 - **`CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES`** covers the DSP endpoints of partners, used for catalog requests and contract negotiations. Other addresses are refused with `400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED`.
 - **`CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES`** covers the data planes of partners. A partner names its data plane in the EDR, usually on another host or path than its DSP endpoint, so this allowlist is separate and **does not inherit** from the DSP allowlist. It has no default: without it, the BFF reaches no data plane, so neither the CatenaXplorer nor the module can load DTR descriptors, Submodels or data, and the BFF logs a warning for each such proxy at startup. Refused data planes fail with `502 DATA_PLANE_ADDRESS_NOT_ALLOWED`, naming the refused origin.
@@ -339,7 +341,7 @@ A placeholder the BFF can't resolve, also in a new asset, is refused with `400 E
 
 ### Queries
 
-The BFF builds the query of an asset, policy or contract query and of a catalog request itself, from what the Web UI sends: the search by ID and the asset type filter. Any other query spec, e.g. a filter on the data address, is refused with `400 EDC_QUERY_SPEC_UNSUPPORTED`, so a query can't be used to guess redacted secrets.
+Asset and catalog queries support a search by ID and an asset type filter. Policy and contract queries support only a search by ID. The BFF rejects unsupported criteria with `400 EDC_QUERY_SPEC_UNSUPPORTED`. This prevents clients from probing redacted values through filters on the data address.
 
 ---
 
@@ -390,7 +392,8 @@ All routes are below `/api/catena-x/edc/<proxyId>/`. Request and response bodies
 | `status` | GET | Configuration status of the proxy, without secrets | |
 | `connectors/discover` | POST | Discovers the connectors of a partner | |
 | `catalog/request` | POST | Catalog of a partner; with `assetId` only the dataset of this asset. Only the search by ID and the asset type filter, see [Queries](#queries) | |
-| `assets/request`, `policydefinitions/request`, `contractdefinitions/request` | POST | Queries the resources of your EDC (`/v3/<resource>/request`); asset secrets are redacted. Only the search by ID and the asset type filter | |
+| `assets/request` | POST | Queries assets by ID or type. The BFF redacts asset secrets. | |
+| `policydefinitions/request`, `contractdefinitions/request` | POST | Queries policies or contracts. Only the ID filter is supported. | |
 | `assets`, `policydefinitions`, `contractdefinitions` | POST | Creates a resource | management writes |
 | `assets/<id>`, `policydefinitions/<id>`, `contractdefinitions/<id>` | PUT | Updates a resource | management writes |
 | `assets/<id>`, `policydefinitions/<id>`, `contractdefinitions/<id>` | DELETE | Deletes a resource | management writes |
@@ -426,7 +429,9 @@ An unknown proxy ID returns `404` with `"configured": false` in auth mode `none`
 
 ### Error Codes
 
-Errors are JSON with `status`, `error`, `code` and, where helpful, `details` telling how to fix the request. Errors of the EDC Management API are passed on with their messages and status, e.g. `404` or `409`, except `401` and `403`.
+BFF errors include `status`, `error`, `code` and sometimes `details`. For direct management and catalog requests, the BFF passes through EDC errors and their HTTP status, except for 401 and 403.
+
+During a DTR, Submodel or data transfer, a failed catalog request or contract negotiation returns HTTP 502. The error message includes the upstream status. For example, `Catalog request failed (401)` means the EDC rejected the BFF's credentials.
 
 | Status | Code | Cause |
 | --- | --- | --- |
@@ -436,12 +441,12 @@ Errors are JSON with `status`, `error`, `code` and, where helpful, `details` tel
 | 400 | `EDC_ID_NOT_ADDRESSABLE` | The resource ID contains a `/` |
 | 400 | `EDC_ID_MISMATCH` | The `@id` of an update differs from the ID in the path |
 | 400 | `EDC_REDACTED_SECRET` | `<redacted>` can't be replaced by a stored secret |
-| 400 | `EDC_QUERY_SPEC_UNSUPPORTED` | The query is more than the search by ID and the asset type filter |
+| 400 | `EDC_QUERY_SPEC_UNSUPPORTED` | The query contains an unsupported field, filter or sort order. See [Queries](#queries). |
 | 400 | `EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED` | The DSP address of the partner is not in `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` |
 | 401 | `MISSING_BEARER_TOKEN` | `jwt` mode, but the request has no token |
 | 401 | `JWT_EXPIRED`, `JWT_NOT_ACTIVE_YET`, `INVALID_JWT_FORMAT`, `UNSUPPORTED_JWT_HEADER`, `JWT_SIGNING_KEY_NOT_FOUND`, `INVALID_JWT_SIGNATURE` | The token is not accepted |
 | 403 | `JWT_ISSUER_MISMATCH`, `JWT_AUDIENCE_MISMATCH` | `iss` or `aud` of the token differ from `CX_EDC_BFF_AUTH_ISSUER` or `CX_EDC_BFF_AUTH_AUDIENCE` |
-| 403 | `JWT_ROLE_MISSING` | The token has none of `CX_EDC_BFF_REQUIRED_ROLES` as a realm role or a role of `CX_EDC_BFF_AUTH_CLIENT_ID`; roles of other clients and scopes don't count |
+| 403 | `JWT_ROLE_MISSING` | None of the [accepted token claims](#authentication) contains a role in `CX_EDC_BFF_REQUIRED_ROLES` |
 | 403 | `EDC_PROXY_READ_ROLE_MISSING` | The proxy has `readRoles`, and the user has none of them. With `jwt`, also a proxy that doesn't exist |
 | 403 | `EDC_MANAGEMENT_WRITES_DISABLED`, `EDC_DATA_PUSH_DISABLED` | The write is not allowed for the proxy |
 | 403 | `EDC_MANAGEMENT_WRITE_ROLE_MISSING`, `EDC_DATA_PUSH_ROLE_MISSING` | The write is allowed, but the user has none of the proxy's roles for it |
@@ -449,7 +454,8 @@ Errors are JSON with `status`, `error`, `code` and, where helpful, `details` tel
 | 404 | `ROUTE_NOT_FOUND` | No route with this path and method |
 | 413 | `REQUEST_BODY_IS_TOO_LARGE` | The request body is larger than 64 KiB, or 16 MB for `data/push` |
 | 500 | `COULD_NOT_FETCH_JWKS_<status>`, `COULD_NOT_PARSE_JWKS` | The BFF can't load or parse the JWKS |
-| 502 | `EDC_MANAGEMENT_API_UNAUTHORIZED` | The EDC answered the Management API request with 401 or 403, e.g. for a wrong API key |
+| 502 | `EDC_MANAGEMENT_API_UNAUTHORIZED` | The EDC returned 401 or 403 on a direct management, catalog or discovery request |
+| 502 | `CATALOG_REQUEST_FAILED`, `CONTRACT_NEGOTIATION_FAILED` | The EDC rejected the catalog request or negotiation during a transfer. Check the upstream status and details. |
 | 502 | `DATA_PLANE_ADDRESS_NOT_ALLOWED` | The data plane is not in `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES` |
 | 502 | `DATA_PLANE_REDIRECT_REFUSED` | The data plane answered with a redirect |
 | 502 | `EDC_RESPONSE_TOO_LARGE`, `DATA_PLANE_RESPONSE_TOO_LARGE` | The response of the EDC or the data plane is larger than 16 MiB |
@@ -476,13 +482,13 @@ The BFF also refuses more than before. Callers other than the Web UI may notice:
 
 | Change | Answer |
 | --- | --- |
-| `catalog` and the resource queries accept only the search by ID and the asset type filter, no free `querySpec`. The CatenaXplorer sends none. | `400 EDC_QUERY_SPEC_UNSUPPORTED` |
+| The BFF restricts [query criteria](#queries) by resource. Only assets and catalog support asset type filters. | `400 EDC_QUERY_SPEC_UNSUPPORTED` |
 | A DSP address off the allowlist is a configuration error, no longer a `403`. | `400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED` |
 | A data plane that redirects is not followed. | `502 DATA_PLANE_REDIRECT_REFUSED` |
 | Responses of the EDC and of a data plane are read up to 16 MiB. | `502 EDC_RESPONSE_TOO_LARGE`, `502 DATA_PLANE_RESPONSE_TOO_LARGE` |
 | A data plane response has to be text, e.g. JSON: in the charset of its `Content-Type`, and UTF-8 without one. | `502 DATA_PLANE_RESPONSE_NOT_TEXT` |
 | With `jwt`, a proxy ID the BFF doesn't know gets the same answer as a proxy the user may not read, no longer `404`. | `403 EDC_PROXY_READ_ROLE_MISSING` |
-| A 401 or 403 of the EDC Management API, e.g. for a wrong API key, is no longer passed on, as the Web UI would ask the user to sign in again. | `502 EDC_MANAGEMENT_API_UNAUTHORIZED` |
+| The BFF translates a 401 or 403 on direct management, catalog or discovery requests so the Web UI does not ask the user to sign in again. | `502 EDC_MANAGEMENT_API_UNAUTHORIZED` |
 
 The module's writes and data pushes are off by default and need no change when upgrading. To use them, see [Writes](#writes).
 
@@ -516,11 +522,13 @@ The BFF starts, but warns about a configuration that can't work:
 | --- | --- |
 | `404` from `/api/catena-x/edc/...` for every request | Auth mode `none`: the BFF doesn't know the proxy ID. Check `catenaX.edc.proxyId` and the configured proxies; with `jwt`, an unknown proxy ID gets `403 EDC_PROXY_READ_ROLE_MISSING` instead. If nginx itself answers, check `CX_EDC_BFF_ENABLED` or `CX_EDC_BFF_UPSTREAM_URL`. |
 | `401` from `/api/catena-x/edc/...` | Only in `jwt` mode: the token is missing, expired or not accepted. Check the `oauth2` security of the infrastructure and `CX_EDC_BFF_AUTH_*`. |
-| `403` with a `*_ROLE_MISSING` code | Assign the role named in the error to the user, as a realm role or a role of `CX_EDC_BFF_AUTH_CLIENT_ID`, see [Authentication](#authentication). |
+| `403 JWT_ROLE_MISSING` | Compare `CX_EDC_BFF_REQUIRED_ROLES` with the [roles in the token](#authentication). |
+| `403 EDC_PROXY_READ_ROLE_MISSING` | Check `catenaX.edc.proxyId` first. An unknown ID gives the same error. Then compare the proxy's `readRoles` with the token. |
+| `403 EDC_MANAGEMENT_WRITE_ROLE_MISSING` or `403 EDC_DATA_PUSH_ROLE_MISSING` | Check the proxy's `managementWriteRoles` or `dataPushRoles` respectively. The message identifies the setting without listing its roles. |
 | `502 EDC_MANAGEMENT_API_UNAUTHORIZED` | The EDC refuses the BFF: check the API key of the proxy and its header (`CX_EDC_DEFAULT_API_KEY`, `CX_EDC_DEFAULT_API_KEY_HEADER`). |
 | `400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED` | Add the prefix of the partner's DSP address to `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES`. |
 | `502 DATA_PLANE_ADDRESS_NOT_ALLOWED` | Add the origin named in the error to `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES`. |
-| Contract negotiation or catalog request of a partner fails with another `400` | The partner probably doesn't support DSP 2025-1. |
+| `502 CATALOG_REQUEST_FAILED` or `502 CONTRACT_NEGOTIATION_FAILED` | Check the upstream status and `details`. For 401 or 403, check the EDC API key and header. For 400, check the partner address, DSP version and policy requirements. |
 | EDR polling timeout | The negotiation didn't produce an EDR in time. Check whether your EDC fulfills the policy of the partner and look at the EDC logs; raise `CX_EDC_EDR_POLLING_ATTEMPTS` if negotiations are slow. |
 | A data transfer fails with `504` from the reverse proxy | Raise the read timeout of the proxy above the longest transfer, see [Data transfers](#data-transfers). |
 | The module offers no create, edit or delete actions, or **Send Data** is disabled | The write is not allowed for the proxy or the user; the lock icon or the tooltip names the reason. See [Writes](#writes). |
