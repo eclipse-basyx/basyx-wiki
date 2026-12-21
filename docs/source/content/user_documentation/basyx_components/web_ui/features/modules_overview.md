@@ -93,17 +93,17 @@ The following modules are currently available or included in selected BaSyx AAS 
 
 **[CatenaXplorer](modules/catenaxplorer.md)**
 
-- Browses and searches the AAS descriptors of a Catena-X Digital Twin Registry by specific asset ID
-- Reaches the registry directly, with creating and editing descriptors, or the registry of a business partner through an EDC (read-only)
-- Loads the Submodels behind the descriptors
-- Requires an infrastructure with the `catena-x` template; the EDC access needs the [Catena-X EDC BFF](catena_x_edc_bff.md)
+- Finds AAS descriptors in a Catena-X Digital Twin Registry by specific asset ID
+- Lets you create and edit descriptors in a directly connected registry or browse a partner’s registry through an EDC (read-only)
+- Loads the Submodels listed in a descriptor
+- Requires the `catena-x` template. For EDC access, also configure the [Catena-X EDC BFF](catena_x_edc_bff.md)
 
 **[Eclipse Dataspace Connector](modules/eclipse_dataspace_connector.md)**
 
 - Manages the assets, policies and contracts of a Tractus-X EDC in a Catena-X dataspace
 - Creates EDC assets directly from an AAS and its Submodels
-- Browses the catalogs of business partners, fetches data from them and sends AAS or Submodels to them
-- Requires the [Catena-X EDC BFF](catena_x_edc_bff.md) and an infrastructure with the `catena-x` template; desktop only
+- Lets you browse partner catalogs, fetch data and send an AAS or Submodel to a partner
+- Runs on desktop with the `catena-x` template and the [Catena-X EDC BFF](catena_x_edc_bff.md)
 
 **[PCF Process](modules/pcf_process.md)**
 

@@ -445,7 +445,7 @@ Replace the partner and identity provider settings with your own. Keep the `secu
 The Web UI uses `proxyId` to select an EDC through the BFF under `/api/catena-x/edc/`. Keep the Management API URL and API key in the BFF. Never put them into `basyx-infra.yml`.
 
 ```{seealso}
-All fields, the BFF environment variables and its deployment are described on the [Catena-X EDC BFF](../../user_documentation/basyx_components/web_ui/features/catena_x_edc_bff.md) page. To run the BFF next to the Vite dev server, see the [Catena-X EDC BFF guide](https://github.com/eclipse-basyx/basyx-aas-web-ui/blob/main/Docs/CatenaXEdcBffDevelopment.md).
+See [Catena-X EDC BFF](../../user_documentation/basyx_components/web_ui/features/catena_x_edc_bff.md) for configuration fields, environment variables and deployment instructions. To run the BFF next to the Vite dev server, see the [Catena-X EDC BFF guide](https://github.com/eclipse-basyx/basyx-aas-web-ui/blob/main/Docs/CatenaXEdcBffDevelopment.md).
 ```
 
 ### Configuration Examples

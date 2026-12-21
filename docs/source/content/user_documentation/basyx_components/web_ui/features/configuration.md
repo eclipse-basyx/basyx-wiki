@@ -64,7 +64,7 @@ The template describes how the backend services are arranged. The Web UI uses it
 | **Catena-X** | Digital Twin Registry, Submodel Service | Catena-X style infrastructure with DTR and Submodel Service endpoints, or access to business partners through an Eclipse Dataspace Connector (EDC) |
 
 ```{note}
-A **Catena-X** infrastructure that uses an EDC needs the [Catena-X EDC BFF](./catena_x_edc_bff.md). The infrastructure names only the BFF proxy and the business partners; the EDC credentials stay in the BFF.
+A **Catena-X** infrastructure that uses an EDC needs the [Catena-X EDC BFF](./catena_x_edc_bff.md). Specify the proxy ID and partners in the infrastructure. Keep the EDC credentials in the BFF.
 ```
 
 **Endpoint URLs:**

@@ -1,42 +1,35 @@
 # Eclipse Dataspace Connector
 
-> **As a** data provider or consumer in a Catena-X dataspace  
-> **I want to** manage my Eclipse Dataspace Connector (EDC) and browse the catalogs of my business partners in the BaSyx AAS Web UI  
-> **so that** I can offer my AAS and Submodels and fetch or send data without using the EDC Management API directly.
-
-The **Eclipse Dataspace Connector** module manages a [Tractus-X EDC](https://github.com/eclipse-tractusx/tractusx-edc) (0.12.x and 0.13.x) from the BaSyx AAS Web UI. It provides four tabs:
+Use the **Eclipse Dataspace Connector** module to offer an AAS or its Submodels to business partners and exchange data through their catalogs. The BaSyx AAS Web UI supports [Tractus-X EDC](https://github.com/eclipse-tractusx/tractusx-edc) 0.12.x and 0.13.x.
 
 | Tab | Purpose |
 | --- | --- |
-| **Assets** | List, create, edit and delete the assets of your EDC, also directly from an AAS and its Submodels |
-| **Policies** | List, create, edit and delete access and usage policies |
-| **Contracts** | List, create, edit and delete contract definitions that combine an asset with an access and a usage policy |
-| **Catalog** | Browse the catalog of a business partner, fetch data from its assets, send an AAS or Submodel to it and import fetched Submodels |
+| **Assets** | Manage EDC assets or create them from an AAS and its Submodels |
+| **Policies** | Define who can see an asset and how they can use it |
+| **Contracts** | Link an asset to an access policy and a usage policy |
+| **Catalog** | Browse a partner’s offers, fetch data, import Submodels or send an AAS or Submodel |
 
-The module never talks to the EDC directly. All requests go through the [Catena-X EDC BFF](../catena_x_edc_bff.md), which keeps the EDC Management API URL and API key on the server.
+The module sends requests through the [Catena-X EDC BFF](../catena_x_edc_bff.md). The EDC Management API URL and API key stay on the server.
 
 ---
 
 ## Requirements
 
-The **Modules** menu shows the module when both conditions apply.
+The **Modules** menu shows the connector on desktop when the selected infrastructure uses the `catena-x` template. The menu does not check whether the [Catena-X EDC BFF](../catena_x_edc_bff.md) is reachable at `/api/catena-x/edc/` on the Web UI host.
 
-- The Web UI runs on a **desktop** device. The module is not available on mobile devices.
-- The selected infrastructure uses the **`catena-x`** infrastructure template.
-
-To use the module, the [Catena-X EDC BFF](../catena_x_edc_bff.md) must be reachable under `/api/catena-x/edc/` of the Web UI. The menu does not check connectivity. Set `catenaX.edc.proxyId` in the selected infrastructure, including `proxyId: default` when using the default proxy with configured partners. Without this field, the YAML parser drops the **Catalog** partner list. See [Infrastructure configuration](../catena_x_edc_bff.md#infrastructure-configuration).
+Set `catenaX.edc.proxyId` in the selected infrastructure. Even if you use the default proxy, specify `proxyId: default` to keep your configured partners in **Catalog**. The YAML parser drops the list if you omit this field. See [Infrastructure configuration](../catena_x_edc_bff.md#infrastructure-configuration).
 
 ```{important}
-Two kinds of writes are off by default and have to be allowed for the EDC proxy in the BFF, see [Writes](../catena_x_edc_bff.md#writes):
+The BFF disables both [write permissions](../catena_x_edc_bff.md#writes) by default. Enable them separately for each proxy.
 
-- **Management writes** for creating, editing and deleting assets, policies and contracts (`allowManagementWrites`, or `CX_EDC_DEFAULT_ALLOW_MANAGEMENT_WRITES=true` for the `default` proxy). Without them, the module only lists the resources: a lock icon replaces the create menu, and its tooltip names what the BFF needs.
-- **Data push** for [Send Data](#send-data) (`allowDataPush`, or `CX_EDC_DEFAULT_ALLOW_DATA_PUSH=true`). Without it, **Send Data** is disabled, with the reason as tooltip.
+- To create, edit or delete assets, policies and contracts, enable `allowManagementWrites` (`CX_EDC_DEFAULT_ALLOW_MANAGEMENT_WRITES=true` for the `default` proxy). Otherwise, a lock replaces the create menu. Hover over it to see why.
+- For [Send Data](#send-data), enable `allowDataPush` (`CX_EDC_DEFAULT_ALLOW_DATA_PUSH=true`). If the button is disabled, hover over it to see why.
 
-With sign-in (`CX_EDC_BFF_AUTH_MODE=jwt`), the user also needs one of the proxy's roles for the write, and, if the proxy sets `readRoles`, one of them to use the module at all.
+With `CX_EDC_BFF_AUTH_MODE=jwt`, you also need a role for the requested write. If the proxy specifies `readRoles`, you need at least one of those roles to use the module.
 ```
 
 ```{note}
-Partner connectors need to support the Dataspace Protocol (DSP) `2025-1`, i.e. Tractus-X EDC 0.11 or later. Partners that only support DSP 0.8 can't be reached. See [Supported Tractus-X EDC versions](../catena_x_edc_bff.md#supported-tractus-x-edc-versions).
+Partner connectors must support Dataspace Protocol (DSP) `2025-1`. Tractus-X EDC supports it from version 0.11. You cannot connect to partners that only support DSP 0.8. See [Supported Tractus-X EDC versions](../catena_x_edc_bff.md#supported-tractus-x-edc-versions).
 ```
 
 ---
@@ -47,32 +40,29 @@ Partner connectors need to support the Dataspace Protocol (DSP) `2025-1`, i.e. T
 2. Open the **Modules** menu in the navigation bar.
 3. Select **Eclipse Dataspace Connector**.
 
-The module opens with the **Assets** tab. Each tab has its own URL (`…/modules/eclipsedataspaceconnector/assets`, `…/policies`, `…/contracts`, `…/catalog`), and an open create dialog is kept in the URL as well, so the dialog is shown again after a login, for example.
+The module opens on **Assets**. Each tab has its own URL (`…/modules/eclipsedataspaceconnector/assets`, `…/policies`, `…/contracts`, `…/catalog`). The URL also records an open create dialog so you can return to it after signing in.
 
 ---
 
 ## Working with Assets, Policies and Contracts
 
-The **Assets**, **Policies** and **Contracts** tabs share the same layout:
+On the **Assets**, **Policies** and **Contracts** tabs, select a resource on the left to view, search, copy or download its **JSON** on the right.
 
-- The **list** on the left shows the resources of your EDC with their name and ID. It loads further pages while scrolling.
-- **Search for …** filters the list by a part of the ID, ignoring case; a **filter** below narrows it down by type.
-- The reload button next to the search field loads the list again.
-- Selecting a resource shows its **JSON** on the right, where it can be searched, copied and downloaded.
-- The three-dot menu next to the search field opens the **create** dialogs.
-- The three-dot menu of a list item offers **Edit** and **Delete**.
+- Scroll to load more names and IDs. Use the reload button next to the search field to refresh the list.
+- Enter part of an ID in **Search for …**. The search ignores case. Use the filter below it to narrow the results by type.
+- Open the three-dot menu next to the search field to create a resource. Use the menu on a list item to **Edit** or **Delete** it.
 
-**Edit** opens the JSON of the resource in an editor. The ID of a resource can't be changed: an update whose `@id` differs from the ID of the resource is refused.
+**Edit** opens the resource in a JSON editor. Keep the original `@id`. The BFF rejects updates that change it.
 
 ```{note}
-IDs that contain a `/` are refused when a resource is created. The EDC can't address such a resource in a request path, so it could not be updated or deleted later.
+Choose an ID without `/`. The EDC cannot address such IDs in a request path for later updates or deletions, so the BFF rejects them on creation.
 ```
 
 ### Assets
 
 ![Eclipse Dataspace Connector - Assets](../images/modules/edc/edc_assets.png)
 
-**Filter by Asset Type** narrows the list down to:
+Use **Filter by Asset Type** to narrow the list.
 
 | Filter | Assets shown |
 | --- | --- |
@@ -90,13 +80,15 @@ For browser filters, the module requests up to 10 pages of 500 entries at a time
 
 ![Eclipse Dataspace Connector - Create Menu](../images/modules/edc/edc_assets_create_menu.png)
 
-The create menu offers three ways to create an asset:
+Open the create menu and choose how to define the asset.
 
-- **Create Asset**: fills in the default asset template. Enter at least the **Asset ID** and the **Asset Endpoint** (the `baseUrl` of the data address).
-- **Create Asset from Template**: choose a template first: **Default Asset**, **Digital Twin Registry**, **Submodel Service** or **Push Asset**. The Digital Twin Registry and Submodel Service templates set the matching Catena-X asset type. The **Push Asset** template creates an asset that receives the data partners send with [Send Data](#send-data): its endpoint gets a `POST` with the body of the partner's request, but neither its method, path nor query parameters (`method` is `POST`; `proxyBody` is `true`; `proxyMethod`, `proxyPath` and `proxyQueryParams` are `false`), so a partner can't read or delete anything else on the endpoint's server.
-- **Create Asset from AAS Infrastructure**: creates the assets of an AAS and its Submodels in one step, see below.
+- Select **Create Asset** to start with the default template. Enter at least the **Asset ID** and **Asset Endpoint** (the `baseUrl` of the data address).
+- Select **Create Asset from Template** to choose **Default Asset**, **Digital Twin Registry**, **Submodel Service** or **Push Asset**. The registry and service templates set the corresponding Catena-X asset type.
+- Select **Create Asset from AAS Infrastructure** to register an AAS and its Submodels in one step.
 
-The form shows a preview of the resulting asset. If the data source requires OAuth2, open the settings next to the **Asset ID** field and enter the **client ID**, the **name of the client secret in the EDC vault**, the **token endpoint** and the **scope**. The asset then refers to the secret by its name; the secret itself stays in the vault of the EDC.
+Use **Push Asset** to receive data from partners through [Send Data](#send-data). The endpoint receives a `POST` with the partner’s request body (`method` is `POST` and `proxyBody` is `true`). The template sets `proxyMethod`, `proxyPath` and `proxyQueryParams` to `false` so partners cannot override the method, path or query parameters.
+
+Check the asset preview. If the source requires OAuth2, open the settings next to **Asset ID**. Enter the **client ID**, **name of the client secret in the EDC vault**, **token endpoint** and **scope**. The asset stores the secret’s name. The secret stays in the vault.
 
 #### Create Asset from AAS Infrastructure
 
@@ -120,12 +112,14 @@ The `catena-x` infrastructure selects the EDC. Choose a separate source infrastr
 The combined action creates one asset for the AAS and one for each selected Submodel. With no Submodels selected it creates only the AAS asset.
 
 - The **asset ID** is the base64-encoded ID of the AAS or Submodel. A Submodel used by several AAS therefore gets a single asset.
-- The `baseUrl` is the endpoint of the AAS or Submodel. Consumers can only read it and paths below it (`proxyPath` is `true`; `proxyBody`, `proxyMethod` and `proxyQueryParams` are `false`).
+- The `baseUrl` points to the AAS or Submodel. Consumers can read that endpoint and paths below it. The module sets `proxyPath` to `true` and `proxyBody`, `proxyMethod` and `proxyQueryParams` to `false`.
 - The asset carries the `id`, `idShort`, `displayName`, `description`, `semanticId` and `supplementalSemanticId` of the AAS or Submodel as properties. Submodel assets are typed as `cx-taxo:Submodel` and carry the AAS specification version of their endpoint, as required by Catena-X (CX-0002).
 
-By default the `baseUrl` starts with the address the browser uses for the repository. If the data plane of your EDC reaches the repository under another address, e.g. a service name inside a cluster, open the **Asset Settings** (gear icon next to the preview tabs) and set the **Repository URL in baseUrl**, separately for the AAS asset and for the Submodel assets. The Asset Settings also take the OAuth2 settings for both.
+By default, `baseUrl` uses the repository address your browser sees. Your EDC data plane may need a different address, such as a service name inside a cluster.
 
-If the Submodels of the AAS can't be loaded, only the asset of the AAS can be created.
+Open **Asset Settings** with the gear icon next to the preview tabs. Set **Repository URL in baseUrl** separately for the AAS and the Submodels. You can also configure OAuth2 for each here.
+
+If the module cannot load the Submodels, you can still create the AAS asset.
 
 #### Deleting an Asset
 
@@ -140,23 +134,20 @@ If the module cannot reload the contracts after deleting the asset, it warns you
 
 #### Secrets in Assets
 
-The module never shows the secrets of an asset. The BFF replaces them with `<redacted>`, e.g. `authCode`, `oauth2:clientSecret`, the values of `header:*` properties and secret-like private properties such as `apiKey`, `password` or `token`. Names of vault secrets (e.g. `oauth2:clientSecretKey`) and URLs stay visible.
+The BFF replaces values such as `authCode`, `oauth2:clientSecret`, `header:*` values and private properties named `apiKey`, `password` or `token` with `<redacted>`. Vault references such as `oauth2:clientSecretKey` and URLs stay visible.
 
-When you edit an asset and leave `<redacted>` in place, the BFF keeps the stored secret, as long as the rest of the data address and the `@context` of the asset are unchanged. If you change the `baseUrl` or any other property of the data address, enter the secret again. See [Secrets in assets](../catena_x_edc_bff.md#secrets-in-assets).
+To keep a stored secret, leave `<redacted>` in place and preserve the asset’s `@context` and data address. If you change the `baseUrl` or any other data address property, enter the secret again. See [Secrets in assets](../catena_x_edc_bff.md#secrets-in-assets).
 
 ### Policies
 
 ![Eclipse Dataspace Connector - Policies](../images/modules/edc/edc_policies.png)
 
-The list shows whether a policy is an **Access** or a **Usage** policy, derived from the actions of its permissions. **Filter by Policy Type** shows only one of them.
+The module classifies policies by the actions in their permissions. Use **Filter by Policy Type** to show only **Access** or **Usage** policies.
 
-- An **access policy** determines whether a consumer is offered an asset in the catalog at all.
-- A **usage policy** determines the conditions under which a consumer can negotiate a contract for an asset.
+- An **access policy** determines who sees the asset in the catalog.
+- A **usage policy** sets the conditions for negotiating a contract for the asset.
 
-The create menu offers:
-
-- **Create Policy**: choose **Access Policy** or **Usage Policy** and fill in the fields of the template.
-- **Create Policy from Template**: choose one of the following templates.
+Select **Create Policy** and fill in the fields for **Access Policy** or **Usage Policy**. To start from a template, select **Create Policy from Template**.
 
 | Template | Purpose |
 | --- | --- |
@@ -170,44 +161,43 @@ The create menu offers:
 
 ![Eclipse Dataspace Connector - Create Policy from Template](../images/modules/edc/edc_create_policy_from_template.png)
 
-The templates use the Catena-X policy context 2025/9 and contain the constraints Catena-X requires, e.g. `UsagePurpose` and `FrameworkAgreement`. The dialog shows a preview of the resulting policy.
+Check the policy preview before saving. The Catena-X templates use policy context 2025/9 and include required constraints such as `UsagePurpose` and `FrameworkAgreement`.
 
 ### Contracts
 
 ![Eclipse Dataspace Connector - Contracts](../images/modules/edc/edc_contracts_filter.png)
 
-A contract definition offers an asset to the consumers that fulfill its access policy, under the conditions of its usage policy.
+A contract definition links an asset to its access and usage policies.
 
-**Filter by Asset or Policy Type** shows only the contracts
-
-- whose asset matches one of the asset type filters of the **Assets** tab, or
-- that use a particular **access policy** or **usage policy**.
+Use **Filter by Asset or Policy Type** to find contracts by asset type, access policy or usage policy. The asset types match the filters on the **Assets** tab.
 
 ![Eclipse Dataspace Connector - Create Contract](../images/modules/edc/edc_create_contract.png)
 
-**Create Contract** opens a dialog where you select the **Asset**, the **Access Policy** and the **Usage Policy** from the resources of your EDC. The **Contract ID** is generated as `contract-<asset ID>-<access policy ID>-<usage policy ID>` and can be changed. The dialog shows a preview of the resulting contract definition.
+Select **Create Contract**, then choose the **Asset**, **Access Policy** and **Usage Policy** from your EDC. Check the contract preview and edit the **Contract ID** if needed. The default is `contract-<asset ID>-<access policy ID>-<usage policy ID>`.
 
 ---
 
 ## Catalog
 
-The **Catalog** tab shows what a business partner offers you.
+Open **Catalog** to browse a business partner’s offers.
 
-1. **Select Business Partner**: choose one of the partners configured for the selected infrastructure; the default partner is preselected. The module requests the catalog of the partner through your EDC.
-2. Optionally narrow the datasets down with **Filter by Asset Type** (the same filters as in the **Assets** tab).
-3. Select a **Catalog Dataset** to see its JSON, including the offered policy. The list names a dataset by its display name, else its name, else its description, as the **Assets** tab does; a dataset without any of them is listed by its ID.
+1. Choose a partner under **Select Business Partner**. The module preselects the infrastructure’s default partner and requests the catalog through your EDC.
+2. Use **Filter by Asset Type** to narrow the list. The filters match those on the **Assets** tab.
+3. Select a **Catalog Dataset** to view its JSON and the offered policy. The available actions appear below the dataset.
 
-Depending on the kind of dataset, the module offers an action below it.
+Both **Catalog** and **Assets** show the display name when available. Otherwise, the module tries the name, then the description and finally the ID.
 
 ### Fetch Data
 
 ![Eclipse Dataspace Connector - Fetch Data](../images/modules/edc/edc_catalog_fetch_data.png)
 
-For a dataset that provides data, **Fetch Data** gets the data from the partner’s data plane. It reuses an Endpoint Data Reference (EDR) for that asset and partner when possible. If the lookup fails or no usable EDR is available, the BFF negotiates a contract and waits for a new EDR. Each negotiation adds a contract agreement on both connectors. The fetched data appears below the dataset. The title identifies an AAS or Submodel.
+Select **Fetch Data** to retrieve data from the partner’s data plane. The result appears below the dataset. For an AAS or Submodel, the title identifies which one you received.
 
-For a fetched **Submodel**, **Import Submodel** posts it to a Submodel Repository (`full`) or AAS Environment (`mono-repo` or `mono-all`). The dialog only lists infrastructures with the corresponding endpoint. If the import fails, for example because the Submodel already exists, the dialog explains why.
+The BFF tries to reuse an Endpoint Data Reference (EDR) for that asset and partner. If the lookup fails or returns no usable EDR, the BFF negotiates a contract and waits for a new EDR. Each negotiation adds a contract agreement on both connectors.
 
-Digital Twin Registries and Submodel Services give access to many AAS or Submodels and are queried through their own API, so they have no **Fetch Data** action. Use the [CatenaXplorer](catenaxplorer.md) to browse the Digital Twin Registry of a partner.
+To save a fetched Submodel, select **Import Submodel**. Choose an infrastructure with a Submodel Repository (`full`) or AAS Environment (`mono-repo` or `mono-all`). The dialog only lists infrastructures with the required endpoint. If the import fails, for example because the Submodel already exists, the dialog explains why.
+
+Digital Twin Registries and Submodel Services have their own APIs, so **Fetch Data** is unavailable for these assets. Use [CatenaXplorer](catenaxplorer.md) to browse a partner’s Digital Twin Registry.
 
 ### Send Data
 
@@ -216,12 +206,14 @@ Digital Twin Registries and Submodel Services give access to many AAS or Submode
 **Send Data** appears for a push asset when `@id`, `displayName` or `description` contains the word `push`. A match in `name` alone does not count. The button opens a dialog for sending an AAS or Submodel to the partner. If you lack data push permission, the button is disabled and the tooltip explains why.
 
 1. Select a [source infrastructure](#create-asset-from-aas-infrastructure) and an **AAS**. The dialog preselects all loaded Submodels. Keep at least one selected for **Send AAS**, or exactly one for **Send Submodel**.
-2. Check the preview of the **AAS Environment** to send. If a single Submodel is selected, it is shown on its own as well. If the AAS Environment doesn't conform to the AAS metamodel, e.g. because of an invalid `idShort`, a warning below the preview names the first issues. You can still send it, but the partner may refuse it.
+2. Review the **AAS Environment** preview. If you select one Submodel, you can also preview it separately. A warning lists the first metamodel violations, such as an invalid `idShort`. You can still send the data, but the partner may reject it.
 3. Select **Send AAS** to send the AAS Environment with the selected Submodels, or **Send Submodel** to send the single selected Submodel.
 
-The module posts the data to the data plane of the partner, reusing an EDR your EDC already holds for the push asset or negotiating a contract for it. Runtime fields of the Web UI, such as endpoints, and empty lists, which the AAS metamodel doesn't allow, e.g. `submodelElements: []`, are removed before sending. The data may be at most **16 MB**.
+Before sending, the module removes runtime fields such as endpoints and empty lists that the AAS metamodel disallows (for example, `submodelElements: []`). The size limit is **16 MB**.
 
-If sending gets no answer in time, the dialog says so: the data may still have reached the partner, so check with them before sending it again.
+The module posts the data to the partner’s data plane. It reuses an existing EDR for the push asset or negotiates a new contract.
+
+If the dialog reports a timeout, **check with the partner before sending again**. They may already have received the data.
 
 ---
 
@@ -238,7 +230,7 @@ The module shows the error from the BFF or the EDC, including any validation mes
 | `400 EDC_REDACTED_SECRET` | `<redacted>` was left in a new asset or in a changed data address | Enter the secret again |
 | `400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED` | The DSP address of the partner is not in the allowlist of the BFF | Add its prefix to `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` |
 | `502 DATA_PLANE_ADDRESS_NOT_ALLOWED` | The data plane of the partner is not in the allowlist of the BFF | Add the origin named in the error to `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES` |
-| `502 EDC_MANAGEMENT_API_UNAUTHORIZED` | Your EDC refuses the BFF, e.g. for a wrong API key | Check the API key of the EDC proxy in the BFF |
+| `502 EDC_MANAGEMENT_API_UNAUTHORIZED` | The EDC rejected the BFF credentials | Check the EDC proxy’s API key and header in the BFF |
 | `502 DATA_PLANE_REDIRECT_REFUSED` | The data plane of the partner answered with a redirect | Ask the partner for the final data plane address |
 
 See [BFF error codes](../catena_x_edc_bff.md#error-codes) for transfer errors and other failures.

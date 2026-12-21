@@ -1,30 +1,32 @@
 # CatenaXplorer
 
-> **As a** participant in a Catena-X dataspace  
-> **I want to** browse the AAS descriptors in the Digital Twin Registry (DTR) of my company or of a business partner  
-> **so that** I can find digital twins by their asset IDs and inspect their Submodels.
+Use CatenaXplorer to find a digital twin by asset ID, inspect its Asset Administration Shell (AAS) descriptor and open its Submodels. You can browse your own Digital Twin Registry (DTR) or a business partner’s registry.
 
-The **CatenaXplorer** is a browser for **AAS descriptors** in a Catena-X Digital Twin Registry. It lists the descriptors, searches them by specific asset ID, shows their details and Submodel descriptors, and loads the Submodels behind them.
-
-It works in one of two access modes, set by the selected infrastructure:
+The selected infrastructure determines how CatenaXplorer connects to the registry.
 
 | Access mode | Source of the descriptors | What you can do |
 | --- | --- | --- |
-| **direct** | The DTR configured in the infrastructure (`digitalTwinRegistry`), typically your own | Browse and search descriptors; create, edit, duplicate and delete them; open Submodels in the Submodel viewer or editor |
-| **edc** | The DTR of a business partner, reached through your Eclipse Dataspace Connector (EDC) and the [Catena-X EDC BFF](../catena_x_edc_bff.md) | Browse and search descriptors and load their Submodels; **read-only** |
+| **direct** | The DTR configured in `digitalTwinRegistry`, typically your own | Browse, search, create, edit, duplicate and delete descriptors. Open Submodels in the viewer or editor. |
+| **edc** | A partner’s DTR via your Eclipse Dataspace Connector (EDC) and the [Catena-X EDC BFF](../catena_x_edc_bff.md) | Browse and search descriptors and load Submodels. Access is **read-only**. |
 
 ---
 
 ## Requirements
 
-- The selected infrastructure uses the **`catena-x`** infrastructure template.
-- **direct**: the infrastructure has a **Digital Twin Registry** endpoint. To open Submodels, their endpoints must be reachable from the browser and belong to an origin the Web UI trusts for the infrastructure (an endpoint of the infrastructure or one of its `trustedOrigins`), and on desktop the standalone Submodel viewer and editor must be enabled (`SM_VIEWER_EDITOR`).
-- **edc**: the infrastructure has `catenaX.accessMode: edc`, and the [Catena-X EDC BFF](../catena_x_edc_bff.md) is running. The BFF needs the DSP endpoints of the partners in `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` and their data planes in `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES`. Partners must support DSP 2025-1 (Tractus-X EDC 0.11 or later). With sign-in (`CX_EDC_BFF_AUTH_MODE=jwt`), the user needs one of the `readRoles` of the EDC proxy, if it sets any.
+Select an infrastructure that uses the `catena-x` template.
 
-The CatenaXplorer is available on desktop and mobile devices. On a phone it shows the list and the details on two tabs, **Browse** and **Details**.
+For **direct** access, configure the **Digital Twin Registry** endpoint. The browser must be able to reach each Submodel endpoint you want to open. Its origin must match an infrastructure endpoint or an entry in `trustedOrigins`. On desktop, enable the standalone Submodel viewer and editor (`SM_VIEWER_EDITOR`).
+
+For **edc** access, set `catenaX.accessMode: edc` and start the [Catena-X EDC BFF](../catena_x_edc_bff.md).
+
+- Add partner DSP endpoints to `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` and data plane addresses to `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES`.
+- Check that partners support DSP 2025-1 (Tractus-X EDC 0.11 or later).
+- If you use `CX_EDC_BFF_AUTH_MODE=jwt` and the proxy specifies `readRoles`, you need at least one of those roles.
+
+On a phone, switch between the **Browse** and **Details** tabs to see the list and the selected descriptor.
 
 ```{note}
-The CatenaXplorer only reads from the BFF, so it doesn't need management writes. These are needed only by the [Eclipse Dataspace Connector](eclipse_dataspace_connector.md) module.
+CatenaXplorer only reads from the BFF. You can leave management writes disabled unless you use the [Eclipse Dataspace Connector](eclipse_dataspace_connector.md) module to manage EDC resources.
 ```
 
 ---
@@ -35,27 +37,29 @@ The CatenaXplorer only reads from the BFF, so it doesn't need management writes.
 2. Open the **Modules** menu in the navigation bar.
 3. Select **CatenaXplorer**.
 
-To make it the start page of a deployment, set `START_PAGE_ROUTE_NAME=CatenaXplorer`, as the [CatenaXplorer EDC Standalone example](https://github.com/eclipse-basyx/basyx-aas-web-ui/tree/main/examples/CatenaXplorerEdcStandalone) does.
+To open CatenaXplorer when the Web UI starts, set `START_PAGE_ROUTE_NAME=CatenaXplorer`. See the [CatenaXplorer EDC Standalone example](https://github.com/eclipse-basyx/basyx-aas-web-ui/tree/main/examples/CatenaXplorerEdcStandalone).
 
 ---
 
 ## Choosing a Business Partner (edc)
 
-In the **edc** access mode, the sidebar starts with the **Business partner** selection:
+Open **Business partner** in the sidebar. Changing partners clears the previous results. CatenaXplorer waits until you select **Load all descriptors** before it sends a request.
 
-- **Configured partners**: the partners of the infrastructure (`catenaX.edc.partners`). The default partner (`defaultPartnerId`) is preselected.
-- **Recently used**: partners entered by hand that were loaded successfully. They are remembered in this browser, per EDC proxy (at most 8).
-- **Use another partner…**: enter the **Counterparty ID** (the BPN of the partner) and the **Counterparty DSP Address** (its DSP endpoint, e.g. `https://partner.example/api/v1/dsp`).
+- **Configured partners** lists the entries in `catenaX.edc.partners`. The partner specified by `defaultPartnerId` is selected by default.
+- **Recently used** lists up to eight partners per EDC proxy that you entered manually and loaded successfully in this browser.
+- Select **Use another partner…** to enter a **Counterparty ID** (the partner’s BPN) and **Counterparty DSP Address** (for example, `https://partner.example/api/v1/dsp`).
 
-Selecting a partner sends no request and clears the results of the previous partner. Select **Load all descriptors** to start: the BFF requests the catalog of the partner, negotiates its Digital Twin Registry asset (`cx-taxo:DigitalTwinRegistry`) and queries the registry through the data plane of the partner. A status shows whether the partner is **Not loaded**, **Loading**, **Ready** or whether loading failed. **Reload all descriptors** loads them again.
+When you select **Load all descriptors**, the BFF requests the partner’s catalog, negotiates access to the Digital Twin Registry asset (`cx-taxo:DigitalTwinRegistry`) and queries the registry through the partner’s data plane.
+
+The status changes from **Not loaded** to **Loading** and then **Ready**. If loading fails, check the [troubleshooting table](#troubleshooting). Use **Reload all descriptors** to refresh the list.
 
 CatenaXplorer reuses the DTR transfer for further pages and searches. The first request for a different Submodel asset needs a separate negotiation. Later requests can reuse its transfer for the same proxy, partner, DSP endpoint and asset ID.
 
 ### Saving a Partner
 
-After a partner entered by hand was loaded successfully, **Save partner** adds it to the configured partners of the infrastructure, optionally as the default partner. This needs editable infrastructures (`ENDPOINT_CONFIG_AVAILABLE=true`). Saved partners are stored in the browser; the partners for all users are set in `basyx-infra.yml`.
+Once you’ve loaded a partner you entered manually, select **Save partner**. You can also make it the default. This requires `ENDPOINT_CONFIG_AVAILABLE=true` and saves the partner in this browser only. To make a partner available to everyone, add it to `basyx-infra.yml`.
 
-Partners can also be added, edited, removed and set as default in **Settings → Manage Infrastructures**, when editing the Catena-X infrastructure.
+To add, edit or remove partners or change the default, open **Settings → Manage Infrastructures** and edit the Catena-X infrastructure.
 
 ```{important}
 The BFF checks the partner’s DSP address against the proxy’s [allowlist](../catena_x_edc_bff.md#allowlists). Adding a partner in the browser does not change this allowlist.
@@ -65,20 +69,20 @@ The BFF checks the partner’s DSP address against the proxy’s [allowlist](../
 
 ## Browsing and Searching Descriptors
 
-The descriptor list shows the name, ID and, if the registry provides it, the time of the last change of each AAS descriptor. Further pages load while scrolling, or with **Load more**.
+The list shows each descriptor’s name, ID and last modification time, if available. Scroll down or select **Load more** for the next page.
 
-To find a digital twin by one of its **specific asset IDs**:
+In **edc** mode, load the partner’s descriptors before searching.
 
-1. Choose the **asset ID key**, e.g. `manufacturerPartId` (the default), `manufacturerId`, `customerPartId`, `digitalTwinType`, `partInstanceId`, `intrinsicId`, `batchId` or `van`. Keys found in the loaded descriptors are suggested as well.
+1. Choose an **asset ID key**. The default is `manufacturerPartId`. Other options include `manufacturerId`, `customerPartId`, `digitalTwinType`, `partInstanceId`, `intrinsicId`, `batchId` and `van`. CatenaXplorer also suggests keys from the loaded descriptors.
 2. Enter the value in **Search asset ID** and start the search.
 3. Clear the search to list all descriptors again.
 
-The search uses the `assetIds` filter of the registry (`GET /shell-descriptors?assetIds=…`). In the **edc** access mode, load the descriptors of the partner before searching.
+The search uses the registry’s `assetIds` filter (`GET /shell-descriptors?assetIds=…`).
 
-**Request as cURL** shows the request for the current search as a `curl` command to copy:
+Select **Request as cURL** to copy the search request as a `curl` command.
 
-- **direct**: the request to the DTR. Credentials are replaced by a placeholder, e.g. `Bearer <ACCESS_TOKEN>`.
-- **edc**: the request to the BFF, which adds the EDC credentials on the server.
+- In **direct** mode, the command calls the DTR and replaces credentials with a placeholder such as `Bearer <ACCESS_TOKEN>`.
+- In **edc** mode, the command calls the BFF, which adds the EDC credentials on the server.
 
 The `descriptor` query parameter identifies the selected descriptor. Open the link with the same infrastructure selected. In `edc` mode the link omits the partner, so CatenaXplorer starts with the default partner. If the descriptor belongs to another partner, select that partner, load its descriptors and select the descriptor again.
 
@@ -86,20 +90,19 @@ The `descriptor` query parameter identifies the selected descriptor. Open the li
 
 ## Descriptor Details
 
-Selecting a descriptor shows its details. Switch between **Details** and **JSON**.
+Select a descriptor to inspect it in **Details** or view the raw **JSON**.
 
-**Details** shows:
+In **Details**, you can check the **Global Asset ID**, **Asset Kind**, **Asset Type**, **Description** and **specific asset IDs**.
 
-- the **Global Asset ID**, **Asset Kind**, **Asset Type** and **Description**,
-- the **specific asset IDs**,
-- the **Submodel Descriptors**, each with its **Semantic ID**, **Supplemental Semantic IDs** and **Endpoints**. The values of the supplemental semantic IDs are shown as markers next to the Submodel name.
+Under **Submodel Descriptors**, check the **Semantic ID**, **Supplemental Semantic IDs** and **Endpoints** for each Submodel. Markers next to each Submodel name show the supplemental semantic IDs.
 
 ### Loading Submodels
 
-What happens with a Submodel descriptor depends on the access mode:
+In **direct** mode, select **Open Submodel**. CatenaXplorer checks that the Submodel ID matches the descriptor, then opens the editor if `ALLOW_EDITING` is enabled or the viewer otherwise. On a phone, it opens the visualization.
 
-- **direct**: **Open Submodel** prefers `SUBMODEL-3.0`, followed by other `SUBMODEL-3.x` interfaces, `SUBMODEL-REPOSITORY-3.0` and other `SUBMODEL-REPOSITORY-3.x` interfaces. The selected endpoint needs an `href` that returns the Submodel identified by the descriptor. CatenaXplorer checks the ID before opening the editor (with `ALLOW_EDITING`) or the viewer. On a phone it opens the visualization.
-- **edc**: **Load Submodel** fetches the Submodel through the EDC and shows it below the descriptor, as a **Table** of its SubmodelElements or as **JSON**. **Reload Submodel** fetches it again. Submodels loaded through the EDC are read-only and can't be opened in the editor.
+CatenaXplorer prefers `SUBMODEL-3.0`, followed by other `SUBMODEL-3.x` interfaces, `SUBMODEL-REPOSITORY-3.0` and other `SUBMODEL-REPOSITORY-3.x` interfaces. The selected endpoint needs an `href` that returns the Submodel identified by the descriptor.
+
+In **edc** mode, select **Load Submodel**. Below the descriptor, you can view the SubmodelElements as a **Table** or inspect the **JSON**. Select **Reload Submodel** to refresh the data. These Submodels are read-only.
 
 In **edc** mode, CatenaXplorer selects the first endpoint with `subprotocol: DSP` and a nonempty `subprotocolBody`. If none matches, it selects the first endpoint with a nonempty body. The selected endpoint must contain both fields below in its `protocolInformation` object.
 
@@ -109,32 +112,32 @@ In **edc** mode, CatenaXplorer selects the first endpoint with `subprotocol: DSP
 The BFF uses the asset ID to negotiate access and fetches the Submodel through the provider's data plane.
 
 ```{tip}
-To fetch other assets of a partner, or to send AAS and Submodels to a partner, use the **Catalog** of the [Eclipse Dataspace Connector](eclipse_dataspace_connector.md#catalog) module.
+Use the [Eclipse Dataspace Connector catalog](eclipse_dataspace_connector.md#catalog) to fetch other assets or send an AAS or Submodel to a partner.
 ```
 
 ---
 
 ## Managing Descriptors (direct)
 
-In the **direct** access mode, the CatenaXplorer edits the descriptors of the configured DTR:
+In **direct** mode, changes apply to the configured DTR.
 
 - **Create descriptor** opens a form for a new AAS descriptor.
-- The menu of a list item offers **Edit**, **Delete**, **Duplicate** and **Copy as JSON**.
+- Open a descriptor’s menu to **Edit**, **Delete**, **Duplicate** or **Copy as JSON**.
 
-The form has the following sections:
+The form groups the fields by section.
 
 | Section | Fields |
 | --- | --- |
 | **Details** | ID, IdShort, Description |
 | **Asset** | Asset Kind, Asset Type, Global Asset ID (can be generated) |
-| **Specific Asset IDs** | Name, Value and External Subject Markers of each specific asset ID; values can be generated |
+| **Specific Asset IDs** | Name, Value and External Subject Markers for each specific asset ID. You can generate the values. |
 | **Submodel Descriptors** | ID, IdShort, Semantic ID, Supplemental Semantic IDs and **Endpoints** (Interface, Href, Protocol) of each Submodel descriptor |
 
-**Duplicate** creates a copy right away, with new IDs for the AAS descriptor and its Submodel descriptors and `_copy` appended to their `idShort`.
+**Duplicate** immediately creates a copy. CatenaXplorer assigns new IDs to the AAS descriptor and its Submodel descriptors and appends `_copy` to each `idShort`.
 
-**Delete** removes the AAS descriptor from the registry after a confirmation. The Submodels behind it are not deleted.
+After you confirm, **Delete** removes the AAS descriptor from the registry. It leaves the Submodels intact.
 
-Changes use the AAS Registry API of the DTR (`POST`, `PUT` and `DELETE` on `/shell-descriptors`) with the authentication of the infrastructure.
+CatenaXplorer uses the infrastructure’s authentication settings to call the DTR’s AAS Registry API (`POST`, `PUT` and `DELETE` on `/shell-descriptors`).
 
 ---
 
@@ -150,10 +153,10 @@ Changes use the AAS Registry API of the DTR (`POST`, `PUT` and `DELETE` on `/she
 | `403 EDC_PROXY_READ_ROLE_MISSING` | Ask your administrator to check `catenaX.edc.proxyId` first. An unknown ID gives the same error. For a known proxy, compare its `readRoles` with the [roles in your token](../catena_x_edc_bff.md#authentication). |
 | `502 CATALOG_REQUEST_FAILED` or `502 CONTRACT_NEGOTIATION_FAILED` | Check the upstream status in the message. For example, `Catalog request failed (401)` means the administrator should check the EDC API key and header. |
 | The upstream status is 400 during a transfer | Check the error details, the partner’s DSP endpoint, DSP version and policy requirements. |
-| EDR polling timeout | The negotiation didn't finish in time. Check whether your EDC fulfills the policy of the partner's DTR asset; raise `CX_EDC_EDR_POLLING_ATTEMPTS` if negotiations are slow. |
+| EDR polling timeout | Check whether your EDC meets the policy requirements for the partner’s DTR asset. If negotiations take longer than expected, increase `CX_EDC_EDR_POLLING_ATTEMPTS`. |
 | *This submodel descriptor has no complete DSP endpoint information.* | Ask the partner to check the [selected endpoint](#loading-submodels). Its `protocolInformation` needs a nonempty `href` and a `subprotocolBody` containing both `id` and `dspEndpoint`. |
-| *The endpoint resolved to Submodel "…", but the descriptor identifies "…".* | The `href` of the Submodel descriptor points to another Submodel; correct the descriptor. |
+| *The endpoint resolved to Submodel "…", but the descriptor identifies "…".* | Correct the `href` in the Submodel descriptor. It points to a different Submodel. |
 | *The standalone Submodel viewer/editor is disabled in this deployment.* | Enable `SM_VIEWER_EDITOR` to open Submodels from the CatenaXplorer. |
-| *Untrusted endpoint blocked.* | The Submodel endpoint is on an origin the infrastructure doesn't trust; add it to `trustedOrigins` of the infrastructure. |
+| *Untrusted endpoint blocked.* | Check the origin of the Submodel endpoint. If you trust it, add it to the infrastructure’s `trustedOrigins`. |
 
-More BFF errors are listed in [Error codes](../catena_x_edc_bff.md#error-codes).
+See [BFF error codes](../catena_x_edc_bff.md#error-codes) for other failures.
