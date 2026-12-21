@@ -21,9 +21,11 @@ The exact rendering also includes fields added by the configured logging format.
 
 If a sequence fails, the service stops immediately and exits with a non-zero status code. Dependent containers should not start when Docker Compose uses `service_completed_successfully`.
 
-Applying a required patch is transactional. The service executes the patch SQL and records the target schema version and `clean` state in the same transaction. If patch SQL execution or the metadata update fails, the service rolls back and then attempts to mark the database `dirty`. A commit failure also triggers that dirty-state attempt; because the commit outcome can be ambiguous after a connection failure, verify the actual database state before recovery. DB-backed BaSyx services check this state during startup and refuse to start while the database is dirty.
+Applying a required patch is transactional. Before the patch starts, the service records the state `dirty` for the current schema version. It then executes the patch SQL and records the target schema version and `clean` state in one transaction. If the patch SQL, the metadata update, or the commit fails, or the connection is lost or the service is stopped during the patch, the transaction rolls back and the database stays `dirty` at the previous version. Because the commit outcome can be ambiguous after a connection failure, verify the actual database state before recovery. DB-backed BaSyx services check this state during startup and refuse to start while the database is dirty.
 
-Failures before the patch transaction begins, such as an unreadable required patch file, do not enter this dirty-state handling. A failure while recording `dirty` is reported separately, so operators must inspect both the error and the actual database state.
+Failures before the service records `dirty`, such as an unreadable required patch file, leave the state unchanged. If recording `dirty` fails, the patch does not run.
+
+The service takes a PostgreSQL advisory lock for the schema upload and for each patch, so only one instance changes the schema at a time. The lock, the schema statements, and the unlock use one dedicated database connection. If the unlock fails, the service closes that connection, which also releases the lock. An unlock that finds no held lock is logged as a warning with `BASYXCFG-UNLOCK-NOTHELD`.
 
 Common failure categories include:
 
@@ -50,10 +52,10 @@ For every registered patch, the service compares the recorded schema version wit
 
 The database schema version is stored in `basyxsystem.schema_version`. The schema state is stored in `basyxsystem.state`.
 
-Regular BaSyx services validate both values during startup. If the schema version does not match the database schema version expected by that release, or if the state is `dirty`, the service fails fast instead of serving requests. The BaSyx application or image version and the database schema version are separate values. For example, BaSyx Go **1.1.6** expects database schema **`v1.2.4`**.
+Regular BaSyx services validate both values during startup. If the schema version does not match the database schema version expected by that release, or if the state is `dirty`, the service fails fast instead of serving requests. The BaSyx application or image version and the database schema version are separate values. For example, BaSyx Go **1.1.8** expects database schema **`v1.2.6`**.
 
 ```{warning}
-The upgrade to schema `v1.2.4` is not compatible with rolling updates. Stop all BaSyx services that share the database and take a restorable backup before running the Configuration Service. See [Upgrading to 1.1.6](../common/deployment.md#upgrading-to-116).
+The upgrades to schema `v1.2.4`, `v1.2.5`, and `v1.2.6` are not compatible with rolling updates. Stop all BaSyx services that share the database and take a restorable backup before running the Configuration Service. See [Upgrading to 1.1.8](../common/deployment.md#upgrading-to-118).
 ```
 
 ```{warning}
