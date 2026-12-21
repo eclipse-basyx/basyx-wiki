@@ -537,7 +537,8 @@ older versions that may be activated again, for rules that:
   grant access when one item satisfies all terms;
 - negate such a `$match`; the rule can stop granting access;
 - combine fields in `$match` that 1.1.8 rejects, such as element paths without
-  a shared list wildcard or a `$sm` list wildcard next to an element list; such
+  a shared list wildcard or a `$sm` list wildcard next to an element field with
+  a list wildcard, also after `#`; such
   policies no longer load, see
   [Match of Elements in Lists](query_language.md#match-of-elements-in-lists) and
   [Validation, Activation, and Rejection](abac_policy_management.md#validation-activation-and-rejection).
@@ -573,6 +574,10 @@ entries were added after the 1.1.7 release.
   reads no longer return the current passport.
 - [CVE-2026-149717](https://github.com/eclipse-basyx/basyx-go-components/security/advisories/GHSA-25hj-g585-g7vc): Discovery evaluates conditional
   write policies against the asset links that a change affects.
+
+Deployments that copied the CatenaXample Submodel Repository rules from an
+earlier version do not filter Submodel Elements; see the
+[Digital Twin Registry](../digital_twin_registry/index.md) note on CatenaXample.
 
 ### Policy Review for 1.1.6
 

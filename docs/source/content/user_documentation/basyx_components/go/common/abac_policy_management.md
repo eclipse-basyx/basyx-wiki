@@ -341,7 +341,8 @@ replace that `$match` with `$and`, and activate the clone before upgrading.
 A rejected `$match` over different element paths never matched in earlier
 versions, so the rewritten rule can grant access that the rule never granted,
 or deny access when it is negated. Other rejected combinations, such as a `$sm`
-list wildcard next to one element list, could match before. Check what the new
+list wildcard next to one element field with a list wildcard, could match
+before. Check what the new
 rule allows before you activate it.
 
 Validation does not detect rules that decide differently after an upgrade.
