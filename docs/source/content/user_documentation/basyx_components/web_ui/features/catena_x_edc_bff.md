@@ -266,42 +266,46 @@ In Keycloak, assign realm roles or client roles for the selected client. A compo
 
 With `jwt`, the BFF expects a valid bearer JWT. For interactive sign-in, configure the selected infrastructure with `security.type: oauth2`. The Web UI can also send a bearer token configured for that infrastructure. A request without a bearer token fails with `401 MISSING_BEARER_TOKEN`. Keep tokens and OAuth2 client secrets out of the public `basyx-infra.yml` file.
 
-The diagram shows the permission checks for common requests. The error code identifies the failed check.
+The BFF checks access to the proxy before it checks the requested operation. In `none` mode it skips token and role checks.
 
 ```mermaid
 flowchart TD
-  request["Request to /api/catena-x/edc/{proxyId}/…"] --> mode{"CX_EDC_BFF_AUTH_MODE"}
-  mode -- none --> proxy
-  mode -- jwt --> token{"Valid bearer token?"}
-  token -- no --> e401["401, e.g. MISSING_BEARER_TOKEN"]
-  token -- yes --> required{"One of CX_EDC_BFF_REQUIRED_ROLES?<br/>(when set)"}
-  required -- no --> e403required["403 JWT_ROLE_MISSING"]
-  required -- yes --> proxy{"Proxy {proxyId} configured?"}
-  proxy -- "no, auth mode none" --> e404["404"]
-  proxy -- "no, jwt" --> e403readRole
-  proxy -- yes --> readRole{"jwt: one of the proxy's readRoles?<br/>(when set)"}
-  readRole -- no --> e403readRole["403 EDC_PROXY_READ_ROLE_MISSING"]
-  readRole -- "yes, or auth mode none" --> kind{"What does the request do?"}
-  kind -- "status" --> status["Proxy status with the user's write permissions"]
-  kind -- "query assets, policies, contracts" --> management["Management API of the EDC, with the proxy's API key"]
-  kind -- "create, update, delete" --> writeFlag{"allowManagementWrites?"}
-  writeFlag -- no --> e403writeFlag["403 EDC_MANAGEMENT_WRITES_DISABLED"]
-  writeFlag -- yes --> writeRole{"jwt: one of managementWriteRoles?"}
-  writeRole -- no --> e403writeRole["403 EDC_MANAGEMENT_WRITE_ROLE_MISSING"]
-  writeRole -- "yes, or auth mode none" --> management
-  kind -- "catalog" --> dsp{"Partner DSP endpoint allowed?"}
-  dsp -- no --> eDsp["400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED"]
-  dsp -- yes --> management
-  kind -- "DTR, Submodels, fetch data" --> allowlists
-  kind -- "push data" --> pushFlag{"allowDataPush?"}
-  pushFlag -- no --> e403pushFlag["403 EDC_DATA_PUSH_DISABLED"]
-  pushFlag -- yes --> pushRole{"jwt: one of dataPushRoles?"}
-  pushRole -- no --> e403pushRole["403 EDC_DATA_PUSH_ROLE_MISSING"]
-  pushRole -- "yes, or auth mode none" --> allowlists
-  allowlists{"DSP endpoint allowed when requested<br/>and data plane allowed?"}
-  allowlists -- no --> eAllowlist["400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED,<br/>502 DATA_PLANE_ADDRESS_NOT_ALLOWED"]
-  allowlists -- yes --> partner["Consumer EDC and partner data plane"]
+  accTitle: BFF proxy access checks
+  accDescr: In jwt mode, the BFF verifies the token and checks global roles before looking up the proxy and checking its read roles. In none mode, it only looks up the proxy.
+  mode{"Auth mode?"} -->|jwt| token["Verify token and<br/>check global roles"]
+  mode -->|none| proxy["Look up proxy"]
+  token --> proxy
+  proxy --> read["Check read roles<br/>(jwt only)"]
 ```
+
+If `CX_EDC_BFF_REQUIRED_ROLES` is set and the token contains none of those roles, the BFF returns `403 JWT_ROLE_MISSING`.
+
+An unknown proxy ID returns `404` in `none` mode. In `jwt` mode, an unknown proxy and a missing read role both return `403 EDC_PROXY_READ_ROLE_MISSING`.
+
+| Request | What the BFF checks or returns next |
+| --- | --- |
+| [Status](#status) | Reports the caller’s write permissions. |
+| Query assets, policies or contracts | Calls the EDC Management API with the proxy’s API key. |
+| Create, update or delete a resource | Checks `allowManagementWrites` and, in `jwt` mode, `managementWriteRoles` before calling the Management API. |
+| Browse a catalog | Checks the partner’s DSP endpoint against the [allowlist](#allowlists) before calling the Management API. |
+| Load DTR descriptors or Submodels, or fetch data | Checks the DSP endpoint when requested and the data plane address before accessing the partner’s data. |
+| Push data | Checks `allowDataPush` and, in `jwt` mode, `dataPushRoles` before applying the same endpoint checks as for a fetch. |
+
+See [Writes](#writes) and [Allowlists](#allowlists) for the error codes returned when these checks fail.
+
+<details id="edc-request-flow">
+<summary><strong>Full request sequence</strong></summary>
+
+Follow the branch for your request (`alt`). An optional step (`opt`) runs only when its condition applies. A `break` ends the request with the indicated HTTP status.
+
+For [data transfers](#data-transfers), the BFF can reuse an Endpoint Data Reference (EDR) or negotiate a new one. On narrow screens, scroll the diagram sideways to see the EDC and the partner’s data plane.
+
+```{uml} charts/catena_x_edc_request.puml
+:html_format: svg_img
+:alt: The BFF checks proxy access, handles status locally and forwards management requests to the EDC. Transfers use an existing or newly negotiated EDR to access the partner’s data plane.
+```
+
+</details>
 
 ### Allowlists
 

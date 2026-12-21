@@ -4,6 +4,12 @@ html[data-theme="dark"],
     --pst-color-background: #1e1e1e;
 }
 
+/* Allow long inline settings and URLs to wrap inside paragraphs and callouts. */
+article p code.literal .pre {
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
 /* Table styles with only outer border and rounded corners */
 table {
     border-spacing: 0;
@@ -38,6 +44,15 @@ table tr:last-child td {
 
 table thead th {
     background-color: var(--pst-color-surface) !important;
+}
+
+/* Keep the detailed sequence at reading size and scroll only the diagram. */
+#edc-request-flow .plantuml {
+    overflow-x: auto;
+}
+
+#edc-request-flow img {
+    max-width: none;
 }
 
 /* Mermaid diagram dark mode improvements */
