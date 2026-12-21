@@ -100,6 +100,7 @@ content/user_documentation/metamodel/index
 * [BaSyx Go](./content/developer_documentation/basyx_go/index.md)
 * [BaSyx Python SDK](./content/developer_documentation/basyx_python_sdk/index.md)
 * [BaSyx AAS Web UI](./content/developer_documentation/basyx_web_ui/index.md)
+* [BaSyx Starter Kit](./content/developer_documentation/starter_kit/index.md)
 
 ```{toctree}
 :hidden:
@@ -112,6 +113,7 @@ content/developer_documentation/basyx_java_v2/index
 content/developer_documentation/basyx_go/index
 content/developer_documentation/basyx_python_sdk/index
 content/developer_documentation/basyx_web_ui/index
+content/developer_documentation/starter_kit/index
 
 ```
 

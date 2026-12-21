@@ -55,3 +55,7 @@ name: starterkit
 ```{seealso}
 You can find some [example shells](https://github.com/eclipse-basyx/basyx-java-server-sdk/tree/main/examples/BaSyxMinimal/aas) in our [minimal example](https://github.com/eclipse-basyx/basyx-java-server-sdk/tree/main/examples/BaSyxMinimal).
 ```
+
+```{seealso}
+To offer further containers in the wizard step *Additional Services*, see [Adding Third-Party Services](../developer_documentation/starter_kit/third_party_services.md).
+```
