@@ -266,7 +266,7 @@ Different element paths in one logical `$match` must share a list wildcard. BaSy
 - two different selectors for one list after `#` of the same element, such as `A[].x#semanticId.keys[0].type` and `A[].x#semanticId.keys[1].value`. The shorthand `#semanticId` reads `#semanticId.keys[0]`, so it counts as a fixed index next to `#semanticId.keys[]` or `#semanticId.keys[1]`;
 - a list wildcard in a field outside `$sme`, such as `$sm#semanticId.keys[].value`, next to an element path with a list wildcard. `#supplementalSemanticIds.` without a selector reads as `#supplementalSemanticIds[].`, so `$sm#supplementalSemanticIds.keys[0].value` counts as a wildcard too.
 
-Two fixed indices in the element path, such as `Lots[].Parts[0]` and `Lots[].Parts[1]`, are allowed and read different parts of the same lot. Use `$and` for independent comparisons, or put the conditions of each list in their own `$match` under `$and`. Such a rewrite changes the result, because the rejected `$match` never matched before 1.1.8 and the `$and` can match.
+Two fixed indices in the element path, such as `Lots[].Parts[0]` and `Lots[].Parts[1]`, are allowed and read different parts of the same lot. Use `$and` for independent comparisons, or put the conditions of each list in their own `$match` under `$and`. Such a rewrite can change the result: a rejected `$match` over different element paths never matched before 1.1.8, and the `$and` can match.
 
 ### Fragment Paths
 

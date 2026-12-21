@@ -44,7 +44,7 @@ BaSyx Go 1.1.6 expects database schema `v1.2.4`, 1.1.7 expects `v1.2.5`, and 1.1
 
 BaSyx Go 1.1.8 expects database schema `v1.2.6`. Its patch adds the nullable column `claim_id` to `event_outbox`. Outbox workers of 1.1.8 use it to mark which worker may finish a delivery. Existing rows keep their retry schedule and start without a claim.
 
-This upgrade is not compatible with rolling updates. Outbox workers of 1.1.7 ignore claims and can change rows while a 1.1.8 worker delivers them, and 1.1.8 services do not start before the schema is `v1.2.6`. Upgrade in this order:
+This upgrade is not compatible with rolling updates. 1.1.7 services do not start once the schema is `v1.2.6`, and 1.1.8 services do not start before it. Upgrade in this order:
 
 1. Review access rules before upgrading; see [Policy Review for 1.1.8](security.md#policy-review-for-118).
 2. Stop all BaSyx services that share the database. In Kubernetes, scale every BaSyx deployment to zero.
