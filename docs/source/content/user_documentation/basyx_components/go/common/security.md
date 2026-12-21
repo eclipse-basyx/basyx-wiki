@@ -552,7 +552,9 @@ rules and returns `403` otherwise. Earlier versions answered `500`.
 ### Security Fixes in 1.1.7
 
 BaSyx Go 1.1.7 fixed the following access-control vulnerabilities. Each
-advisory lists the affected versions. Upgrade deployments that use ABAC.
+advisory lists the affected versions. Upgrade deployments that use ABAC. The
+changelog lists these fixes in the Security section of v1.1.8, where their
+entries were added after the 1.1.7 release.
 
 - [CVE-2026-146853](https://github.com/eclipse-basyx/basyx-go-components/security/advisories/GHSA-8j8w-v7v6-7cr5): collection pagination checks READ
   policies for cursor anchors and for paged Shell Submodel references.
