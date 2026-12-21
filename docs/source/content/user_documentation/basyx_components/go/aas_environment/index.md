@@ -3,7 +3,7 @@
 ![GitHub](https://img.shields.io/github/license/eclipse-basyx/basyx-go-components)
 ![API](https://img.shields.io/badge/API-AAS%203.2-yellow)
 
-The BaSyx Go AAS Environment is a **single runtime** that provides the main APIs for storing, registering, discovering, importing, and exporting AAS data. Use it when these capabilities should run in one deployment and share one PostgreSQL database. Use the [standalone components](../index.md#component-overview) when they require independent lifecycles, scaling, or trust boundaries.
+The BaSyx Go AAS Environment is a **single runtime** that provides the main APIs for storing, registering, discovering, importing, and exporting AAS data. Use it when these capabilities should run in one deployment. Use the [standalone components](../index.md#component-overview) when they require independent lifecycles or scaling. The standalone AAS, Submodel and Concept Description Repositories still share one PostgreSQL database and read each other's data for Submodel superpaths and `/serialization`, so they are not separate trust boundaries.
 
 The AAS Environment service is distinct from the serialized AAS metamodel `Environment` object. The metamodel object is an import/export representation containing AASs, Submodels, and Concept Descriptions, while the AAS Environment service is the running HTTP application that persists this data and exposes the corresponding APIs. It runs these capabilities within a single process rather than starting separate Repository, Registry, or Discovery services.
 
