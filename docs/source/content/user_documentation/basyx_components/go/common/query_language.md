@@ -256,7 +256,7 @@ A logical `$match` whose comparisons read different Submodel Elements under a sh
 }
 ```
 
-For nested lists, `A[].B[].x` and `A[].B[].y` must hold in one `B` item, and a condition on `A[].z` must hold on the parent of that item. On the AAS Environment's `POST /query/shells`, the list and the `$sm` conditions must also belong to one referenced Submodel. Before BaSyx Go 1.1.8, a logical `$match` over different element paths never matched.
+For nested lists, `A[].B[].x` and `A[].B[].y` must hold in one `B` item, and a condition on `A[].z` must hold on the parent of that item. On the AAS Environment's `POST /query/shells`, the list and the `$sm` conditions must also belong to one referenced Submodel. Before BaSyx Go 1.1.8, a logical `$match` that compared two different named element paths, such as the example above, never matched.
 
 Different element paths in one logical `$match` must share a list wildcard. BaSyx rejects the following with `422 Unprocessable Entity`:
 
@@ -268,7 +268,7 @@ Different element paths in one logical `$match` must share a list wildcard. BaSy
 
 BaSyx expands two shorthands in every field before these checks. `#semanticId` without `keys` reads as `#semanticId.keys[0]`, a fixed index. `#supplementalSemanticIds.` without a selector reads as `#supplementalSemanticIds[].`, a list wildcard. For example, `$sme.Parts[].Serial#supplementalSemanticIds.keys[0].value` and `$sme.Parts[].Owner#supplementalSemanticIds.keys[0].value` address two different lists at the same depth and are rejected, and `$sm#supplementalSemanticIds.keys[0].value` counts as a wildcard outside `$sme`.
 
-Two fixed indices in the element path, such as `Lots[].Parts[0]` and `Lots[].Parts[1]`, are allowed and read different parts of the same lot. Use `$and` for independent comparisons, or put the conditions of each list in their own `$match` under `$and`. Such a rewrite can change the result: a rejected `$match` over different element paths never matched before 1.1.8, and the `$and` can match.
+Two fixed indices in the element path, such as `Lots[].Parts[0]` and `Lots[].Parts[1]`, are allowed and read different parts of the same lot. Use `$and` for independent comparisons, or put the conditions of each list in their own `$match` under `$and`. Such a rewrite can select other resources than the rejected `$match` did in earlier versions.
 
 ### Fragment Paths
 
