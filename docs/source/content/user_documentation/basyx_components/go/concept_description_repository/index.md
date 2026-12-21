@@ -6,7 +6,7 @@
 
 The BaSyx Go Concept Description Repository stores and exposes Concept Descriptions independently through the standardized Concept Description Repository API. Concept Descriptions provide the semantic definitions referenced by AAS and Submodel content.
 
-Use the [AAS Environment](../aas_environment/index) when AASs, Submodels, Concept Descriptions, serialization, and import should be provided by one deployment. Use the standalone Concept Description Repository when Concept Description storage needs its own endpoint, lifecycle, or security boundary.
+Use the [AAS Environment](../aas_environment/index) when AASs, Submodels, Concept Descriptions, serialization, and import should be provided by one deployment. Use the standalone Concept Description Repository when Concept Description storage needs its own endpoint, lifecycle, or access rules. Its `/serialization` endpoint can also export AASs and Submodels from the shared database, so its access rules must cover them as well; see [Environment Import and Export](../common/security.md#environment-import-and-export).
 
 ## Main Capabilities
 
@@ -37,7 +37,7 @@ With the default empty context path, the service exposes Swagger UI at `/swagger
 
 ### Availability Notes
 
-The standalone Concept Description Repository does not provide `/serialization` or `/upload`. Use the [AAS Environment](../aas_environment/index) when serialization or environment import is required.
+The standalone Concept Description Repository serves `GET /serialization`. It reads AASs, Submodels and Concept Descriptions from the shared PostgreSQL database, so the AAS, Submodel and Concept Description Repositories of one deployment return the same serialization. They must use the same database; giving each Repository its own database is not supported. To scale reads, add replicas and a [PostgreSQL reader](../common/configuration.md#optional-postgresql-reader). The request parameters are the same as for the [AAS Environment](../aas_environment/usage.md#export-selected-data). Environment import through `/upload` and `/upload-async` is only available on the [AAS Environment](../aas_environment/index).
 
 ## Related Documentation
 

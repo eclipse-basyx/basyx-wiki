@@ -501,7 +501,7 @@ to read the complete resource receive historical versions. See
 
 ### Environment Import and Export
 
-The AAS Environment accepts type-scoped `IDENTIFIABLE` grants on `/upload`, `/upload-async`, and `/serialization`. For example, add this rule to `AllAccessPermissionRules.rules` to let the authenticated subject `reader-subject` export one Submodel:
+The AAS Environment accepts type-scoped `IDENTIFIABLE` grants on `/upload`, `/upload-async`, and `/serialization`. The standalone AAS, Submodel and Concept Description Repositories accept the same grants on `/serialization`. For example, add this rule to `AllAccessPermissionRules.rules` to let the authenticated subject `reader-subject` export one Submodel:
 
 ```json
 {
@@ -518,6 +518,8 @@ The AAS Environment accepts type-scoped `IDENTIFIABLE` grants on `/upload`, `/up
 ```
 
 No additional `ROUTE` grant is required. `$sm("*")` covers only Submodels; `$aas` and `$cd` grants cover AASs and Concept Descriptions separately. Standalone `REFERABLE`, `FRAGMENT`, and `DESCRIPTOR` grants do not grant Environment import/export access. Existing route grants and per-resource ReBAC grants remain alternatives.
+
+A standalone Repository evaluates its own rules for all three types on `/serialization`, also for the types it does not store. A route grant that matches `/serialization`, such as a `READ` grant on `ROUTE "*"` in the Concept Description Repository, therefore allows exporting every AAS and Submodel through that Repository. A Repository without a grant for a type refuses explicitly selected AASs or Submodels of that type and omits its Concept Descriptions. Give every Repository that serves `/serialization` the same rules for `$aas`, `$sm`, and `$cd`, and review existing route grants before upgrading.
 
 Exports apply READ formulas and field/element filters in JSON, XML, and AASX. Attachments and thumbnails also require authorization and visible model references. Missing or inaccessible explicitly selected AASs or Submodels abort the export with `404`. Unreadable referenced Concept Descriptions are omitted. A caller without permission to use the endpoint receives `403`.
 
