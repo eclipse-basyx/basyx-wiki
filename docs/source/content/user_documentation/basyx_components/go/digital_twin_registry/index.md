@@ -10,6 +10,8 @@ The BaSyx Digital Twin Registry (DTR) combines the AAS Registry API and Basic Di
 For descriptor operations, asset lookup, and access control, see the [BaSyx Digital Twin Registry Example](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/BaSyxDigitalTwinRegistryExample).
 
 For a DTR and Submodel Repository with BPN-based visibility, see [CatenaXample](https://github.com/eclipse-basyx/basyx-go-components/tree/v1.1.8/examples/CatenaXample).
+
+The CatenaXample Submodel Repository rules also filter Submodel Elements by their `supplementalSemanticIds` markers. Rules copied from the example before BaSyx Go 1.1.7 have no `$sme` filters, so every partner that can read a Submodel receives all of its elements. Add the `$sme` filters and mark every element that partners should read.
 ```
 
 The API badge describes the OpenAPI document shipped with the component. The exact API for a running instance is available through its Swagger UI at `/swagger`.

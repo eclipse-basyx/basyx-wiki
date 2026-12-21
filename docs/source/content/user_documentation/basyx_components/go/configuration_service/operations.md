@@ -25,7 +25,7 @@ Applying a required patch is transactional. Before the patch starts, the service
 
 Failures before the service records `dirty`, such as an unreadable required patch file, leave the state unchanged. If recording `dirty` fails, the patch does not run.
 
-The service takes a PostgreSQL advisory lock for the schema upload and for each patch, so only one instance changes the schema at a time. The lock, the schema statements, and the unlock use one dedicated database connection. If the unlock fails, the service closes that connection, which also releases the lock. An unlock that finds no held lock is logged as a warning with `BASYXCFG-UNLOCK-NOTHELD`.
+The service takes a PostgreSQL advisory lock for the system table step, the schema upload, and each patch, so only one instance changes the schema at a time. The lock, the schema statements, and the unlock use one dedicated database connection. If the unlock fails, the service closes that connection, which also releases the lock. An unlock that finds no held lock is logged as a warning with `BASYXCFG-UNLOCK-NOTHELD`.
 
 Common failure categories include:
 
