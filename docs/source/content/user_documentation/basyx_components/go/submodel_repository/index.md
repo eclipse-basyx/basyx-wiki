@@ -72,7 +72,7 @@ When `server.contextPath` is configured, these locations are served below that c
 
 ### Availability Notes
 
-The standalone Submodel Repository serves `GET /serialization`. It reads AASs, Submodels and Concept Descriptions from the shared PostgreSQL database, so the AAS, Submodel and Concept Description Repositories of one deployment return the same serialization. They must use the same database; giving each Repository its own database is not supported. To scale reads, add replicas and a [PostgreSQL reader](../common/configuration.md#optional-postgresql-reader). The request parameters are the same as for the [AAS Environment](../aas_environment/usage.md#export-selected-data). Environment import through `/upload` and `/upload-async` is only available on the [AAS Environment](../aas_environment/index).
+The standalone Submodel Repository serves `GET /serialization`. It reads AASs, Submodels and Concept Descriptions from the shared PostgreSQL database, so the AAS, Submodel and Concept Description Repositories of one deployment return the same serialization when they use the same access rules. They must use the same database; giving each Repository its own database is not supported. Replicas and a [PostgreSQL reader](../common/configuration.md#optional-postgresql-reader) take the object reads, but each export is staged in the primary database until the response is sent, so concurrent exports use writer connections and primary storage. The request parameters are the same as for the [AAS Environment](../aas_environment/usage.md#export-selected-data). Environment import through `/upload` and `/upload-async` is only available on the [AAS Environment](../aas_environment/index).
 
 ## Related Documentation
 
