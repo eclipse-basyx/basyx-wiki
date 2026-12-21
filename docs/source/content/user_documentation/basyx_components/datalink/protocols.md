@@ -162,11 +162,13 @@ devices:
       gateway: can-gw.plant.example:29536
 ```
 
-Check the DataLink image includes CAN support. Run `docker compose up -d --force-recreate datalink` in the project directory and check `docker compose logs datalink`.
+Check that the DataLink image includes CAN support. For a locally built image, set the Compose service's `image` to your tag and change its `pull_policy` from `always` to `never`. Start the stack with `docker compose up -d`. After editing the mounted configuration, run `docker compose restart datalink` and check `docker compose logs datalink`.
 
 ### Kubernetes with the BaSyx Helm chart
 
-Merge the following into the [chart values](./kubernetes.md). Set `datalink.image.tag` to a build with CAN support if the chart default predates it. The chart merges `datalink.config` into the generated DataLink configuration.
+Use this as an overlay on the [BaSyx installation values](../../helm/installation.md#5-prepare-the-values-files). Keep the release-matched minimal profile or your existing internal certificate issuer settings. A fresh cluster with chart defaults alone expects the `internal-issuer-ca` Secret and the pods can stall on a missing volume.
+
+Set `datalink.image.repository` and `datalink.image.tag` to an image with CAN support. The chart merges `datalink.config` into the generated DataLink configuration. Include all existing allowlist entries and routes because Helm replaces lists.
 
 ```yaml
 eventing:
@@ -189,7 +191,9 @@ datalink:
           gateway: can-gw.plant.example:29536
 ```
 
-Apply your release with the updated values. Every replica that can own this mapping needs access to the gateway. Check `kubectl logs -l app.kubernetes.io/component=datalink` and the mapped value in the AAS. For Studio's mapping status and **Read once**, follow [Stage 2 with Keycloak and Studio](./kubernetes.md#stage-2-keycloak-and-basyx-studio) and grant the required roles.
+Apply the overlay last in the [Helm install command](../../helm/installation.md#7-install-the-release). Omit `--wait` and `--atomic` on the first Helm 3 install so the post-install job can initialize the database. For write-back merge the [CAN setpoint](./writing.md#can-setpoint) under `datalink.config`.
+
+Every replica that can own this mapping needs access to the gateway. Check `kubectl logs -l app.kubernetes.io/component=datalink` and the mapped value in the AAS. For Studio's mapping status and **Read once**, follow [Stage 2 with Keycloak and Studio](./kubernetes.md#stage-2-keycloak-and-basyx-studio) and grant the required roles.
 
 ## EtherNet/IP
 
