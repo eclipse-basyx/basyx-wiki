@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 222" width="880" height="222" role="img" aria-labelledby="title description">
+  <title id="title">Peak confirmed writes per second and p95 latency to one AAS Property</title>
+  <desc id="description">Highest four-second average across valid trials, then p95 latency at ten MQTT updates per second with 256 byte payloads. Ordered DataLink reached 1,624 writes/s and 9.46 ms, Node-RED PATCH 1,985.50 writes/s and 10.77 ms, AAS-Camel-DMP 1,450.75 writes/s and 14.16 ms. Peaks can include trials with missing updates.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; font-size: 17px; fill: #203650 }
+    .heading { font-size: 18px; font-weight: bold }
+    .value { text-anchor: end; font-variant-numeric: tabular-nums }
+    .accent { fill: #006d68; font-weight: bold }
+    .axis { font-size: 14px; fill: #50647b }
+  </style>
+  <rect width="880" height="222" rx="10" fill="#f6f8fb"/>
+  <g>
+    <text class="heading" x="22" y="34">Mapper</text>
+    <text class="heading" x="204" y="34">Peak writes/s · higher is better</text>
+    <text class="heading" x="548" y="34">p95 latency (ms) · lower is better</text>
+  </g>
+  <path d="M22 49H858 M204 60V184 M548 60V184" stroke="#b6c4d2"/>
+  <path d="M324 60V184 M444 60V184 M668 60V184 M788 60V184" stroke="#d6dee7" stroke-dasharray="4 4"/>
+  <!-- Linear scales from zero. 240 units represent 2,000 writes/s or 16 ms. -->
+  <g fill="#00847b">
+    <rect x="204" y="68" width="194.88" height="20"/>
+    <rect x="548" y="68" width="141.90" height="20"/>
+  </g>
+  <g fill="#58769b">
+    <rect x="204" y="112" width="238.26" height="20"/>
+    <rect x="548" y="112" width="161.55" height="20"/>
+    <rect x="204" y="156" width="174.09" height="20"/>
+    <rect x="548" y="156" width="212.40" height="20"/>
+  </g>
+  <text class="accent" x="22" y="84">DataLink ordered</text>
+  <text x="22" y="128">Node-RED PATCH</text>
+  <text x="22" y="172">AAS-Camel-DMP</text>
+  <text class="value accent" x="526" y="84">1,624</text>
+  <text class="value" x="526" y="128">1,985.50</text>
+  <text class="value" x="526" y="172">1,450.75</text>
+  <text class="value accent" x="858" y="84">9.46</text>
+  <text class="value" x="858" y="128">10.77</text>
+  <text class="value" x="858" y="172">14.16</text>
+  <g text-anchor="middle">
+    <text class="axis" x="204" y="205">0</text>
+    <text class="axis" x="324" y="205">1,000</text>
+    <text class="axis" x="444" y="205">2,000</text>
+    <text class="axis" x="548" y="205">0</text>
+    <text class="axis" x="668" y="205">8</text>
+    <text class="axis" x="788" y="205">16</text>
+  </g>
+</svg>

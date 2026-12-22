@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 222" width="880" height="222" role="img" aria-labelledby="title description">
+  <title id="title">Mapper resources at 1,000 MQTT updates per second to one AAS Property</title>
+  <desc id="description">Mean CPU as a percentage of one logical core and mean Docker working set in MiB. Ordered DataLink used 15.82% and 18.05 MiB, Node-RED PATCH used 31.44% and 274.98 MiB, and AAS-Camel-DMP used 37.37% and 419.87 MiB. Means cover five valid one-minute trials per mapper.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; font-size: 17px; fill: #203650 }
+    .heading { font-size: 18px; font-weight: bold }
+    .value { text-anchor: end; font-variant-numeric: tabular-nums }
+    .accent { fill: #006d68; font-weight: bold }
+    .axis { font-size: 14px; fill: #50647b }
+  </style>
+  <rect width="880" height="222" rx="10" fill="#f6f8fb"/>
+  <g>
+    <text class="heading" x="22" y="34">Mapper</text>
+    <text class="heading" x="204" y="34">Mean CPU · % of one core</text>
+    <text class="heading" x="548" y="34">Mean working set · MiB</text>
+  </g>
+  <path d="M22 49H858 M204 60V184 M548 60V184" stroke="#b6c4d2"/>
+  <path d="M324 60V184 M444 60V184 M668 60V184 M788 60V184" stroke="#d6dee7" stroke-dasharray="4 4"/>
+  <!-- Linear scales from zero. 240 units represent 40% CPU or 500 MiB. -->
+  <g fill="#00847b">
+    <rect x="204" y="68" width="94.92" height="20"/>
+    <rect x="548" y="68" width="8.66" height="20"/>
+  </g>
+  <g fill="#58769b">
+    <rect x="204" y="112" width="188.64" height="20"/>
+    <rect x="548" y="112" width="131.99" height="20"/>
+    <rect x="204" y="156" width="224.22" height="20"/>
+    <rect x="548" y="156" width="201.54" height="20"/>
+  </g>
+  <text class="accent" x="22" y="84">DataLink ordered</text>
+  <text x="22" y="128">Node-RED PATCH</text>
+  <text x="22" y="172">AAS-Camel-DMP</text>
+  <text class="value accent" x="513" y="84">15.82%</text>
+  <text class="value" x="513" y="128">31.44%</text>
+  <text class="value" x="513" y="172">37.37%</text>
+  <text class="value accent" x="858" y="84">18.05</text>
+  <text class="value" x="858" y="128">274.98</text>
+  <text class="value" x="858" y="172">419.87</text>
+  <g text-anchor="middle">
+    <text class="axis" x="204" y="205">0</text>
+    <text class="axis" x="324" y="205">20</text>
+    <text class="axis" x="444" y="205">40</text>
+    <text class="axis" x="548" y="205">0</text>
+    <text class="axis" x="668" y="205">250</text>
+    <text class="axis" x="788" y="205">500</text>
+  </g>
+</svg>
