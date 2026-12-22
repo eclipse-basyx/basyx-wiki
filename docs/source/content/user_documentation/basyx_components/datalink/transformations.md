@@ -100,7 +100,23 @@ Only the libraries `base`, `string`, `table` and `math` are available. `dofile`,
 | Output of `string.rep`, `string.gsub`, `string.format`, `table.concat` | 1 MiB per call |
 | Pattern length | 4 KiB, at most 32 captures |
 
-gopher-lua can not limit the memory of tables and strings that a script allocates. Only those who may write AIMC submodels, or call the admin API with the `datalink-device` role, can supply Lua.
+### Memory
+
+DataLink up to 0.3.0 does not limit the memory of a transformation. A script that makes a string or a table longer without end can stop DataLink, and all mappings with it.
+
+Later versions run transformations in up to `lua.workers` processes of their own, which they start when needed. On Linux, and so in the container image, each can take `lua.memoryLimitMiB` more than an idle one, 128 MiB by default. A transformation that needs more fails with an error that names the limit. Only its mapping is `failing`, and the others go on. The same limit applies to dry runs.
+
+If you limit the memory of the container, leave room for DataLink itself and for the workers. Each worker can take `lua.memoryLimitMiB` and about 30 MiB. With the defaults and 4 CPUs, that is up to about 630 MiB. An idle worker takes about 10 to 30 MiB. For a small container, set a lower limit and fewer workers:
+
+```yaml
+lua:
+  workers: 2
+  memoryLimitMiB: 32
+```
+
+A transformation waits while all workers are busy. The wait does not count towards `lua.timeout`.
+
+Only those who may write AIMC submodels, or call the admin API with the `datalink-device` role, can supply Lua. Give these rights only to people you trust with it.
 
 ## Sinks
 

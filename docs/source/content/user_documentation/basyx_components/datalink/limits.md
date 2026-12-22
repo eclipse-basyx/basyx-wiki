@@ -49,7 +49,8 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 
 * Lua 5.1 only.
 * Transformations are stateless. A mapping can not remember values from earlier evaluations.
-* The memory a transformation allocates is not limited, only its time.
+* The memory of a transformation is limited to 128 MiB by default, on Linux only. DataLink up to 0.3.0 limits only its time. See [Memory](./transformations.md#memory).
+* A transformation can return at most 4 MiB, in versions after 0.3.0.
 
 ## Other Limits
 

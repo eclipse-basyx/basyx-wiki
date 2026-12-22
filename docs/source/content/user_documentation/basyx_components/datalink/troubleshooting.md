@@ -85,6 +85,7 @@ With `failing`, the error names the transformation or the sink:
 
 * A Lua error, such as indexing a `nil` value. Raise no error while a source is still `nil`, or return `{}` then. Try the code with *Test* or *Run with live data* in Studio.
 * The time limit of `lua.timeout`, 100 ms by default.
+* The memory limit of `lua.memoryLimitMiB`. Look for a loop that makes a string or a table longer without end, or for a very large source value. If the transformation needs that much, raise the limit and [the memory of the container](./transformations.md#memory). If the error comes with several transformations that need little, the container may have too little memory.
 * A value that does not fit the sink's value type, such as a fraction for an `xs:int` sink. Round in the transformation, or change the value type.
 * A write the AAS server refused with 401 or 403: DataLink's identity needs write access to the sink. See [Security](./security.md#aas-servers).
 * A device write with the result `refused`: the status has the device's answer. Check the value against the property's type and limits, and the device's access rights for DataLink's credentials. An SNMP `noAccess` often means the community may only read, and `notWritable` that the object can not be written at all, so check the OID. SNMPv1 agents answer both with `noSuchName`. An IO-Link master answers with an error code of its API, such as 206 for a value of the wrong length; check `iolv_type` and `iolv_byteLength` against the device's IODD. The same value is not sent again unless the mapping writes in order.
