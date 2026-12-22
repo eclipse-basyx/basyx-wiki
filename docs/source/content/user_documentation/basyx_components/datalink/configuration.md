@@ -32,6 +32,8 @@ The [security](./security.md) page describes when secrets are read again.
 | `allowlist` | empty | The networks and hosts DataLink may connect to for assets. Empty denies all. |
 | `devices.can` | empty | [CAN routes](./protocols.md#choose-the-bus) by AID, interface and identifier. Set `gateway` for socketcand over TCP. |
 | `devices.bacnet` | | Optional map from BACnet device instances or `.this` to a host and optional UDP port. The [example](./scenarios.md#read-a-bacnet-temperature) also sets the allowlist. |
+| `devices.mqtt.ca` | the system's CAs | PEM file of the CAs to trust for brokers with an `mqtts` base, see [MQTT over TLS](./security.md#mqtt-over-tls). Needs a DataLink version after 0.3.0. |
+| `devices.mqtt.certificates` | empty | Client certificates for such brokers, each with `origin`, `certificate` and `key`. |
 | `credentials` | | Device credentials, bound to an AID interface, a security scheme and an origin. A binding has a `username` and a `password`, or a `key` for a `psk` scheme, such as SNMP's community string, not both. |
 | `vault` | | The Vault or OpenBao server for secrets with `vault`. |
 | `opcua.certificate`, `opcua.key`, `opcua.trust` | | DataLink's OPC UA application certificate, its RSA key and the server certificates and CAs to trust. |
