@@ -363,7 +363,7 @@ with Docker Desktop.
 Each mapper had two CPUs and 2 GiB. Measure your own workload before
 choosing a write limit, especially if every reading matters.
 
-To repeat the 0.3.0 baseline from a [DataLink checkout](https://github.com/eclipse-basyx/basyx-datalink),
+To run the 0.3.0 workloads from a [DataLink checkout](https://github.com/eclipse-basyx/basyx-datalink/tree/98bf7d0bea98cb8ec461f447a4e417d10c235c9d),
 use Git, a POSIX shell, Python 3.9 or later and Docker Compose with a
 local Linux Docker Engine over a Unix socket.
 
@@ -371,6 +371,17 @@ local Linux Docker Engine over a Unix socket.
 cd benchmarks
 ./run.sh quick
 ./run.sh full
+```
+
+Each run prints its own results directory and saves the report there as
+`summary.md`. The current driver checks each response timestamp against
+the end of grace. The original run included the first batch collected
+after grace, so counts near the cutoff can differ.
+
+To print the archived 0.3.0 report from the saved data, run this
+separate command from `benchmarks/`.
+
+```sh
 python3 report.py results/0.3.0
 ```
 
