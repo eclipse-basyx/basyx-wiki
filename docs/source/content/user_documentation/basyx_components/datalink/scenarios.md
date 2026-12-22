@@ -42,7 +42,7 @@ credentials:
     password: { env: BROKER_PASSWORD }
 ```
 
-Use one topic per property. Wildcards `+` and `#` are not allowed in a property. To find topics, use *Browse* in Studio or `POST /browse` with a `filter`. DataLink listens for 5 seconds and lists the topics it got messages on. A `base` connects without credentials, apart from a client certificate in `devices.mqtt.certificates` for that broker. For a broker with a password, give the saved interface as a model reference instead, so DataLink uses the bound credential:
+Use one topic per property. Wildcards `+` and `#` are not allowed in a property. To find topics, use *Browse* in Studio or `POST /browse` with a `filter`. Studio offers *Browse* for an `mqtts` endpoint since [#375](https://github.com/eclipse-basyx/basyx-studio/pull/375). DataLink listens for 5 seconds and lists the topics it got messages on. A `base` connects without credentials, apart from a client certificate in `devices.mqtt.certificates` for that broker. For a broker with a password, give the saved interface as a model reference instead, so DataLink uses the bound credential:
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" -d '{
