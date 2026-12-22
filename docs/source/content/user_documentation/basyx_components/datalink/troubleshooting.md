@@ -76,6 +76,7 @@ The state `degraded` means the mapping runs, but a source failed. Its last error
 * A [Sparkplug B](./protocols.md#sparkplug-b) metric without updates. Check the exact metric name and broker permissions for the device and node topics. Alias-only updates need a DBIRTH seen on this connection. After a device or node death, check that the device has sent a fresh DBIRTH.
 * An MQTT topic without messages: DataLink waits for the next message. Retained messages arrive at once.
 * An untrusted OPC UA certificate: put the server's certificate or its CA in `opcua.trust`. The certificate must name the host in the endpoint URL.
+* An untrusted certificate of an `mqtts` broker: put the certificate or its CA in `devices.mqtt.ca`. The certificate must name the host of the `base` in its subject alternative names, the common name does not count.
 * A value that does not decode: check the property's type and content type. Text that is no JSON, such as `on`, needs the content type `text/plain`.
 
 ## An evaluation or a write fails

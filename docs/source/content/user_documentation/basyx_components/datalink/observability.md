@@ -32,7 +32,7 @@ The status also has the last error with its source or sink, the findings of an i
 
 BaSyx Studio uses these requests while you edit mappings.
 
-`POST /browse` takes a reference to an interface of a stored AID, or a `base`. With the reference, DataLink uses the interface's security and the bound credential. With a `base`, it connects without security and credentials. For OPC UA, it lists the objects and variables one level below a node, the Objects folder by default. For MQTT, it subscribes to a `filter` (`#` by default) for 5 s and lists the topics it got messages on. Topics that publish nothing in that time are missing.
+`POST /browse` takes a reference to an interface of a stored AID, or a `base`. With the reference, DataLink uses the interface's security and the bound credential. With a `base`, it connects without security and credentials, but with an `mqtts` base over TLS and with the client certificate that `devices.mqtt.certificates` has for that broker. For OPC UA, it lists the objects and variables one level below a node, the Objects folder by default. For MQTT, it subscribes to a `filter` (`#` by default) for 5 s and lists the topics it got messages on. Topics that publish nothing in that time are missing.
 
 `POST /read` reads one property of a stored AID once. `POST /dry-run` compiles a mapping from the request, reads each source once, runs the transformation and returns each sink's value. Its sources and sinks must point to stored submodels. AAS sources are not read in a dry run.
 
