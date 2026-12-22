@@ -26,7 +26,7 @@ DataLink reads the password for each request and sends it only to `origin`. Prop
 
 ### Subscribe to an MQTT broker
 
-The endpoint is `mqtt://broker.plant.local:1883` and each property names its topic, such as `plant/line1/power`. For a broker with TLS, use `mqtts://broker.plant.local` as the endpoint, port `8883` in the allowlist and `mqtts://broker.plant.local` as the `origin` below, and set up [the certificates](./security.md#mqtt-over-tls). This needs a DataLink version after 0.3.0. WebSocket is not supported. With a user name and password, the interface needs a `basic_sc` scheme and a binding:
+The endpoint is `mqtt://broker.plant.local:1883` and each property names its topic, such as `plant/line1/power`. For a broker with TLS, use `mqtts://broker.plant.local` as the endpoint, port `8883` in the allowlist and `mqtts://broker.plant.local` as the `origin` below, and set up [the certificates](./security.md#mqtt-over-tls). This needs DataLink 0.4.0 or later. WebSocket is not supported. With a user name and password, the interface needs a `basic_sc` scheme and a binding:
 
 ```yaml
 allowlist:

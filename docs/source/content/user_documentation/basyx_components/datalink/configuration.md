@@ -27,12 +27,13 @@ The [security](./security.md) page describes when secrets are read again.
 | `aas.tls.certificate`, `aas.tls.key` | | A client certificate for mutual TLS. |
 | `aas.auth.oidc` | | OIDC client credentials toward the AAS servers, see [security](./security.md). |
 | `aas.writes.maxPerSecond` | `50` | Writes per second of this replica, to all AAS servers together. At most 10000. |
+| `aas.writes.queues` | none | Mappings that write every value in the order of arrival instead of only the latest, each with the size of its queue, such as `"urn:example:aimc#0": 1024`. The key is the AIMC ID and the position of the mapping. A full queue drops incoming values. See [ordered delivery](https://github.com/eclipse-basyx/basyx-datalink/blob/main/docs/design.md#ordered-delivery-to-aas-properties). Needs DataLink 0.4.0 or later. |
 | `polling.default` | `10s` | The polling interval when neither the source nor the mapping sets one. |
 | `polling.minimum` | `100ms` | Lower intervals from AIMC content are raised to this. |
 | `allowlist` | empty | The networks and hosts DataLink may connect to for assets. Empty denies all. |
 | `devices.can` | empty | [CAN routes](./protocols.md#choose-the-bus) by AID, interface and identifier. Set `gateway` for socketcand over TCP. |
 | `devices.bacnet` | | Optional map from BACnet device instances or `.this` to a host and optional UDP port. The [example](./scenarios.md#read-a-bacnet-temperature) also sets the allowlist. |
-| `devices.mqtt.ca` | the system's CAs | PEM file of the CAs to trust for brokers with an `mqtts` base, see [MQTT over TLS](./security.md#mqtt-over-tls). Needs a DataLink version after 0.3.0. |
+| `devices.mqtt.ca` | the system's CAs | PEM file of the CAs to trust for brokers with an `mqtts` base, see [MQTT over TLS](./security.md#mqtt-over-tls). Needs DataLink 0.4.0 or later. |
 | `devices.mqtt.certificates` | empty | Client certificates for such brokers, each with `origin`, `certificate` and `key`. |
 | `credentials` | | Device credentials, bound to an AID interface, a security scheme and an origin. A binding has a `username` and a `password`, or a `key` for a `psk` scheme, such as SNMP's community string, not both. |
 | `vault` | | The Vault or OpenBao server for secrets with `vault`. |
@@ -46,8 +47,8 @@ The [security](./security.md) page describes when secrets are read again.
 | `lua.timeout` | `100ms` | The time limit of one transformation. |
 | `lua.callStackSize` | `256` | The call depth of a transformation. |
 | `lua.registryMaxSize` | `65536` | The size of the Lua value stack. |
-| `lua.memoryLimitMiB` | `128` | The memory one transformation can take, from 16 to 2048, see [Memory](./transformations.md#memory). Needs a DataLink version after 0.3.0. |
-| `lua.workers` | the number of CPUs, at most 4; a CPU limit below 2 counts as 2 | How many transformations run at the same time, each in a process of its own, from 1 to 64. Needs a DataLink version after 0.3.0. |
+| `lua.memoryLimitMiB` | `128` | The memory one transformation can take, from 16 to 2048, see [Memory](./transformations.md#memory). Needs DataLink 0.4.0 or later. |
+| `lua.workers` | the number of CPUs, at most 4; a CPU limit below 2 counts as 2 | How many transformations run at the same time, each in a process of its own, from 1 to 64. Needs DataLink 0.4.0 or later. |
 | `admin.listen` | `:8081` | The address of the admin API. `""` turns it off, the probes included. |
 | `admin.oidc` | | The OIDC issuer whose tokens the admin API accepts. |
 | `admin.token` | | A static admin token with every role, instead of `admin.oidc`. |
