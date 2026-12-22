@@ -140,6 +140,30 @@ Instead of OIDC, `admin.token` sets a static token with every role, at least 16 
 
 The probes `/healthz` and `/readyz` and the description `/openapi.yaml` need no token. Without authentication configured, the admin API serves only those. `GET /metrics` on `metrics.listen` also needs no token, so make that port reachable only by your monitoring.
 
+## MQTT over TLS
+
+This section needs a DataLink version after 0.3.0.
+
+DataLink connects to a broker with an `mqtts` base with TLS 1.2 or later. It checks that the broker's certificate names the host of the base in its subject alternative names and comes from a CA it trusts. There is no switch to accept any certificate.
+
+```yaml
+devices:
+  mqtt:
+    ca: /etc/datalink/plant-ca.pem
+    certificates:
+      - origin: mqtts://broker.plant.example.com
+        certificate: /etc/datalink/device-tls/tls.crt
+        key: /etc/datalink/device-tls/tls.key
+```
+
+`ca` replaces the system's CAs for all device brokers. The file can hold several certificates, also the self-signed certificate of a broker. If some of your brokers have certificates of a public CA, add that CA too. DataLink reads the file at startup.
+
+`certificates` is for brokers that ask for a client certificate. DataLink sends each one only to the broker of its `origin`, `mqtts://host[:port]`, with port 8883 by default. The files are read again for each connection, so a renewed certificate is used from the next connection on.
+
+A client certificate is not bound to an AID interface as a password is. Every AID interface with that origin uses it, and so does browsing the broker's topics. If the broker takes the certificate as the login, such as Mosquitto with `use_identity_as_username`, allow that login only the topics that all of these mappings may use.
+
+A credential or an entry of `devices.writes.allow` for `mqtts://broker.plant.example.com` does not apply to `mqtt://broker.plant.example.com`. When you change a `base` to `mqtts`, change the `origin` of its entries and the port in the allowlist too.
+
 ## OPC UA Certificates
 
 A channel with a security policy needs DataLink's application certificate and its RSA key (`opcua.certificate` and `opcua.key`). The certificate's URI subject alternative name is the application URI DataLink sends. The servers must trust this certificate. DataLink does not create one.

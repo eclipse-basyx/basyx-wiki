@@ -32,7 +32,7 @@ DataLink 0.1.0 only reads from assets. From 0.2.0, it writes to properties of AI
 * An HTTP response or an MQTT message may have at most 1 MiB.
 * [MTConnect](./protocols.md#mtconnect) polls XML snapshots of `/current` up to 1 MiB. Changes between polls can be missed. No sequence replay via `/sample`, JSON, time series, data sets, tables or device writes.
 * [Sparkplug B](./protocols.md#sparkplug-b) supports scalar device metrics and named commands over MQTT. DataLink does not act as a Sparkplug host application.
-* MQTT devices over TLS or WebSocket are not supported.
+* MQTT devices over WebSocket are not supported. MQTT over TLS (`mqtts`) needs a DataLink version after 0.3.0.
 * HTTP forms with `htv_headers` are not supported.
 * Modbus RTU is not supported.
 * [CAN](./protocols.md#can) supports byte-aligned scalars in Classical CAN and CAN FD data frames. No bit fields, signed or floating-point wire formats, DBC import, ISO-TP, CANopen or J1939 decoding. A route selects one bus and frame format per identifier.

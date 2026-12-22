@@ -59,7 +59,7 @@ Use `number`, `integer`, `string` or `boolean` for scalar samples and events. Fo
 
 ## MQTT
 
-The `base` must be `mqtt` or `tcp`. MQTT over TLS or WebSocket is not supported for devices yet. The form must use `mqv_controlPacket` `subscribe`. The `href` is the topic name, with one leading `/` removed. Topic filters with `+` or `#` make the mapping invalid.
+The `base` must be `mqtt` or `tcp`, or `mqtts` for TLS on port 8883 by default. `mqtts` needs a DataLink version after 0.3.0 and [the certificates](./security.md#mqtt-over-tls) it checks. MQTT over WebSocket is not supported. The form must use `mqv_controlPacket` `subscribe`. The `href` is the topic name, with one leading `/` removed. Topic filters with `+` or `#` make the mapping invalid.
 
 DataLink holds one connection per broker and credential, and subscriptions of all mappings share it. A failed subscription is tried again with a backoff from 1 s to 30 s.
 

@@ -26,7 +26,7 @@ DataLink reads the password for each request and sends it only to `origin`. Prop
 
 ### Subscribe to an MQTT broker
 
-The endpoint is `mqtt://broker.plant.local:1883` and each property names its topic, such as `plant/line1/power`. The broker must speak plain MQTT: TLS and WebSocket are not supported for devices yet. With a user name and password, the interface needs a `basic_sc` scheme and a binding:
+The endpoint is `mqtt://broker.plant.local:1883` and each property names its topic, such as `plant/line1/power`. For a broker with TLS, use `mqtts://broker.plant.local` as the endpoint, port `8883` in the allowlist and `mqtts://broker.plant.local` as the `origin` below, and set up [the certificates](./security.md#mqtt-over-tls). This needs a DataLink version after 0.3.0. WebSocket is not supported. With a user name and password, the interface needs a `basic_sc` scheme and a binding:
 
 ```yaml
 allowlist:
@@ -42,7 +42,7 @@ credentials:
     password: { env: BROKER_PASSWORD }
 ```
 
-Use one topic per property. Wildcards `+` and `#` are not allowed in a property. To find topics, use *Browse* in Studio or `POST /browse` with a `filter`. DataLink listens for 5 seconds and lists the topics it got messages on. A `base` connects without credentials. For a broker with a password, give the saved interface as a model reference instead, so DataLink uses the bound credential:
+Use one topic per property. Wildcards `+` and `#` are not allowed in a property. To find topics, use *Browse* in Studio or `POST /browse` with a `filter`. Studio offers *Browse* for an `mqtts` endpoint since [#375](https://github.com/eclipse-basyx/basyx-studio/pull/375). DataLink listens for 5 seconds and lists the topics it got messages on. A `base` connects without credentials, apart from a client certificate in `devices.mqtt.certificates` for that broker. For a broker with a password, give the saved interface as a model reference instead, so DataLink uses the bound credential:
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" -d '{
