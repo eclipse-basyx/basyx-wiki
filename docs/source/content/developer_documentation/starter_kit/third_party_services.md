@@ -79,8 +79,8 @@ The file starts with `version: 1` and a `services` list. Each service has these 
 The content of `compose` is copied into the generated file, so keys such as `volumes`, `depends_on`, `healthcheck` and `command` work as in Docker Compose. These rules apply:
 
 - Each container needs an `image`.
-- Compose service IDs must be unique across the whole catalogue. `aas-environment`, `db`, `basyx_configuration`, `aas-ui`, `influxdb`, `telegraf` and `datalink` are reserved and rejected, also as entry `id`.
-- Do not use the IDs of the other containers the wizard can add: `keycloak`, `keycloak-certificate`, `mqtt`, `kafka`, `kafka-init`, `rabbitmq`, `otel-collector`, `prometheus`, `tempo`, `loki`, `alloy` and `grafana`. The catalogue parser does not reject them, but the containers would replace each other.
+- Compose service IDs must be unique across the whole catalogue.
+- The IDs of the containers the wizard can add itself are reserved: `aas-environment`, `db`, `basyx_configuration`, `aas-ui`, `influxdb`, `telegraf`, `datalink`, `keycloak`, `keycloak-certificate`, `mqtt`, `kafka`, `kafka-init`, `rabbitmq`, `otel-collector`, `prometheus`, `tempo`, `loki`, `alloy` and `grafana`. The catalogue does not load if an entry uses one of them as `id`, as Compose service ID or in `legacyComposeIds`.
 - Use `depends_on` only for containers of the same entry and for `aas-environment`. The other containers are optional, and Docker Compose rejects a dependency on a missing container.
 - Write ports as strings, for example `127.0.0.1:8088:8080`. The existing entries bind to `127.0.0.1`, so the service is reachable only from the host. The user cannot continue if two containers in the setup share a host port.
 - Use bind mounts such as `./adminer:/data` for persistent data. An entry cannot declare named volumes, because only the content of `compose` is copied.
@@ -124,7 +124,15 @@ Put a value in quotes if it starts with `{{`, for example `POSTGRES_PASSWORD: '{
 
 Use the type `password` for secrets, and `generate` if the user does not need to know the value.
 
-The Starter Kit stores the configuration in the URL so that users can share it. It leaves out settings by the name of their `key`, not by their type. The `key` of a secret must therefore contain `password`, `token`, `secret`, `privateKey`, `apiKey`, `credential`, `salt` or `connectionString`, or `pass` as a separate word as in `db_pass`. The same applies to the name of the environment variable. A password field with the key `adminLogin` would end up in shared links.
+The Starter Kit stores the configuration in the URL so that users can share it. It leaves out settings by the name of their `key`, not by their type. The `key` of a secret must therefore contain `password`, `token`, `secret`, `privateKey`, `apiKey`, `credential`, `salt` or `connectionString`, or `pass` as a separate word as in `db_pass`. The same applies to the name of every environment variable or Compose key that receives the value, through `environment` or through `{{ config.<key> }}`.
+
+The Starter Kit checks this for every `password` field. If a value would end up in shared links, the whole catalogue does not load and the error names the field. For example, these are rejected:
+
+- a password field with the key `adminLogin`
+- a password inserted into a variable named `DATABASE_URL`
+- a password passed as a separate argument, such as `command: ['--password', '{{ config.adminPassword }}']`
+
+Pass the secret in an environment variable with a matching name instead, for example `APP_PASSWORD`.
 
 ## Values from Core Services
 
@@ -179,7 +187,7 @@ These containers exist only if the user selects them in the wizard. The local da
 | `rabbitmq` | `rabbitmq` | `5672` | `5672` | `RABBITMQ_DEFAULT_USER` |
 | `kafka` | `kafka` | `9092` | `9092` | none |
 
-`db` publishes no port, so `{{ services.db.port }}` becomes an empty string without an error.
+`db` publishes no port. `{{ services.db.port }}` and `{{ services.db.externalPort }}` therefore show an error in the wizard, and the user cannot continue. The same applies to other containers without `ports`. `externalPort` also needs a host port in the entry, as in `8088:8080`.
 
 Inside the Compose network, connect to Kafka at `kafka:19092`. The listener on port 9092 is for clients on the host.
 
