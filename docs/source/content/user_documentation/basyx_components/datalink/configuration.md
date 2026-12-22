@@ -47,7 +47,7 @@ The [security](./security.md) page describes when secrets are read again.
 | `lua.callStackSize` | `256` | The call depth of a transformation. |
 | `lua.registryMaxSize` | `65536` | The size of the Lua value stack. |
 | `lua.memoryLimitMiB` | `128` | The memory one transformation can take, from 16 to 2048, see [Memory](./transformations.md#memory). Needs a DataLink version after 0.3.0. |
-| `lua.workers` | the number of CPUs, at most 4 | How many transformations run at the same time, each in a process of its own, from 1 to 64. Needs a DataLink version after 0.3.0. |
+| `lua.workers` | the number of CPUs, at most 4; a CPU limit below 2 counts as 2 | How many transformations run at the same time, each in a process of its own, from 1 to 64. Needs a DataLink version after 0.3.0. |
 | `admin.listen` | `:8081` | The address of the admin API. `""` turns it off, the probes included. |
 | `admin.oidc` | | The OIDC issuer whose tokens the admin API accepts. |
 | `admin.token` | | A static admin token with every role, instead of `admin.oidc`. |

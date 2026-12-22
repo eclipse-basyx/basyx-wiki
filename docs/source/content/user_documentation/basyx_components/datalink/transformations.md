@@ -106,7 +106,7 @@ DataLink up to 0.3.0 does not limit the memory of a transformation. A script tha
 
 Later versions run transformations in up to `lua.workers` processes of their own, which they start when needed. On Linux, and so in the container image, each can take `lua.memoryLimitMiB` more than an idle one, 128 MiB by default. A transformation that needs more fails with an error that names the limit. Only its mapping is `failing`, and the others go on. The same limit applies to dry runs.
 
-If you limit the memory of the container, leave room for DataLink itself and for the workers. Each worker can take `lua.memoryLimitMiB` and about 30 MiB. With the defaults and 4 CPUs, that is up to about 630 MiB. An idle worker takes about 10 to 30 MiB. For a small container, set a lower limit and fewer workers:
+If you limit the memory of the container, leave room for DataLink itself and for the workers. Each worker can take `lua.memoryLimitMiB` and about 30 MiB. With the defaults and 4 CPUs, that is up to about 630 MiB. With less, the kernel can end a worker before it reaches its limit, and Kubernetes then usually restarts the whole container. An idle worker takes about 10 to 30 MiB after small transformations, and keeps more after one that needed more. For a small container, set a lower limit and fewer workers:
 
 ```yaml
 lua:
