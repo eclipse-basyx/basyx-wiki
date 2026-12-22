@@ -21,7 +21,7 @@ For CAN assets, see the [socketcand values example](./protocols.md#kubernetes-wi
 
 ## Stage 1: DataLink and the AAS Environment
 
-DataLink is off by default. Chart 3.22.0 defaults to DataLink 0.2.0. The example selects 0.3.0 explicitly. If you pin images by digest, update `datalink.image.digest` too. A digest takes precedence over the tag.
+DataLink is off by default. Chart 3.22.0 defaults to DataLink 0.2.0. The example selects 0.4.0 explicitly. If you pin images by digest, update `datalink.image.digest` too. A digest takes precedence over the tag.
 
 Allow the network of your devices in `datalink.config.allowlist`.
 
@@ -36,7 +36,7 @@ eventing:
 datalink:
   enabled: true
   image:
-    tag: "0.3.0"
+    tag: "0.4.0"
   config:
     allowlist:
       - 10.20.0.0/16

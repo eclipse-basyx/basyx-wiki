@@ -2,13 +2,19 @@
 
 BaSyx DataLink keeps values in your Asset Administration Shells in sync with your devices. It reads device data, optionally transforms it in Lua and writes the results to submodel elements. Since 0.2.0, you can also allow mappings to write to devices.
 
-DataLink 0.3.0 adds BACnet/IP, CAN, EtherNet/IP, IO-Link, MTConnect, Siemens S7, SNMP and Sparkplug B over MQTT. Check the [protocol table](./protocols.md) for the version each example needs.
+DataLink 0.3.0 adds BACnet/IP, CAN, EtherNet/IP, IO-Link, MTConnect, Siemens S7, SNMP and Sparkplug B over MQTT. Check the [protocol table](./protocols.md) for the version each example needs. DataLink 0.4.0 adds [MQTT over TLS](./security.md#mqtt-over-tls), a [memory limit](./transformations.md#memory) for transformations and ordered delivery with [`aas.writes.queues`](./configuration.md).
 
 DataLink is written in Go and succeeds the archived [BaSyx DataBridge](../databridge/index.md). The source code is in [eclipse-basyx/basyx-datalink](https://github.com/eclipse-basyx/basyx-datalink), and the image is [eclipsebasyx/datalink](https://hub.docker.com/r/eclipsebasyx/datalink) on Docker Hub.
 
 ```{warning}
 DataLink is at version 0.x. Expect breaking changes between releases, and test it carefully before you rely on it in production.
 ```
+
+## Upgrading from 0.3.0
+
+Lua transformations now run in worker processes with a memory limit. If your mappings have transformations, check the memory of the container before you upgrade. With the defaults and 4 or more CPUs, the workers can need up to about 630 MiB on top of DataLink's own memory. A transformation that needs more than 128 MiB makes its mapping `failing`, and at most 4 transformations run at the same time. [Memory](./transformations.md#memory) explains the settings.
+
+The [changelog](https://github.com/eclipse-basyx/basyx-datalink/blob/main/CHANGELOG.md) lists all changes.
 
 ## Upgrading from 0.2.0
 

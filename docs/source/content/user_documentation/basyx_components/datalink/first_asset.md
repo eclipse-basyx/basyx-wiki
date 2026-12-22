@@ -18,7 +18,7 @@ The quickest way is the [BaSyx starter kit](https://github.com/eclipse-basyx/bas
 * `datalink/datalink.yaml`, which points DataLink to the AAS Environment and holds your allowlist,
 * `datalink/admin-token`, a random admin token.
 
-Unpack the download. To use the version in this guide, set `services.datalink.image` in the Compose file to `eclipsebasyx/datalink:0.3.0`. Then start the stack.
+Unpack the download. To use the version in this guide, set `services.datalink.image` in the Compose file to `eclipsebasyx/datalink:0.4.0`. Then start the stack.
 
 ```bash
 docker compose up -d
@@ -31,7 +31,7 @@ To add DataLink to a Compose file of your own, add a service next to the AAS Env
 ```yaml
 services:
   datalink:
-    image: eclipsebasyx/datalink:0.3.0
+    image: eclipsebasyx/datalink:0.4.0
     command: ["-config", "/etc/datalink/datalink.yaml"]
     ports:
       - "127.0.0.1:8095:8081"

@@ -142,7 +142,7 @@ The probes `/healthz` and `/readyz` and the description `/openapi.yaml` need no 
 
 ## MQTT over TLS
 
-This section needs a DataLink version after 0.3.0.
+This section needs DataLink 0.4.0 or later.
 
 DataLink connects to a broker with an `mqtts` base with TLS 1.2 or later. It checks that the broker's certificate names the host of the base in its subject alternative names and comes from a CA it trusts. There is no switch to accept any certificate.
 

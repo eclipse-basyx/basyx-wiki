@@ -59,7 +59,7 @@ Use `number`, `integer`, `string` or `boolean` for scalar samples and events. Fo
 
 ## MQTT
 
-The `base` must be `mqtt` or `tcp`, or `mqtts` for TLS on port 8883 by default. `mqtts` needs a DataLink version after 0.3.0 and [the certificates](./security.md#mqtt-over-tls) it checks. MQTT over WebSocket is not supported. The form must use `mqv_controlPacket` `subscribe`. The `href` is the topic name, with one leading `/` removed. Topic filters with `+` or `#` make the mapping invalid.
+The `base` must be `mqtt` or `tcp`, or `mqtts` for TLS on port 8883 by default. `mqtts` needs DataLink 0.4.0 or later and [the certificates](./security.md#mqtt-over-tls) it checks. MQTT over WebSocket is not supported. The form must use `mqv_controlPacket` `subscribe`. The `href` is the topic name, with one leading `/` removed. Topic filters with `+` or `#` make the mapping invalid.
 
 DataLink holds one connection per broker and credential, and subscriptions of all mappings share it. A failed subscription is tried again with a backoff from 1 s to 30 s.
 
@@ -165,13 +165,13 @@ devices:
       gateway: can-gw.plant.example:29536
 ```
 
-Set `services.datalink.image` in the Compose file to `eclipsebasyx/datalink:0.3.0`. For a locally built image, set the Compose service's `image` to your tag and change its `pull_policy` from `always` to `never`. Start the stack with `docker compose up -d`. After editing the mounted configuration, run `docker compose restart datalink` and check `docker compose logs datalink`.
+Set `services.datalink.image` in the Compose file to `eclipsebasyx/datalink:0.4.0`. For a locally built image, set the Compose service's `image` to your tag and change its `pull_policy` from `always` to `never`. Start the stack with `docker compose up -d`. After editing the mounted configuration, run `docker compose restart datalink` and check `docker compose logs datalink`.
 
 ### Kubernetes with the BaSyx Helm chart
 
 Set `BASYX_CHART_VERSION` to **3.20.0 or later** before downloading the minimal profile. Earlier versions omit DataLink. This example was tested with 3.22.0. Use it as an overlay on the [BaSyx installation values](../../helm/installation.md#5-prepare-the-values-files). Keep the release-matched minimal profile or your existing internal certificate issuer settings. A fresh cluster with chart defaults alone expects the `internal-issuer-ca` Secret and the pods can stall on a missing volume.
 
-Chart 3.22.0 defaults to DataLink 0.2.0. The overlay selects 0.3.0 for CAN. If you use `datalink.image.digest`, update the digest too because it takes precedence over the tag. The chart merges `datalink.config` into the generated DataLink configuration. Include all existing allowlist entries and routes because Helm replaces lists.
+Chart 3.22.0 defaults to DataLink 0.2.0. The overlay selects 0.4.0, since CAN needs 0.3.0 or later. If you use `datalink.image.digest`, update the digest too because it takes precedence over the tag. The chart merges `datalink.config` into the generated DataLink configuration. Include all existing allowlist entries and routes because Helm replaces lists.
 
 ```yaml
 eventing:
@@ -182,7 +182,7 @@ aasEnvironment:
 datalink:
   enabled: true
   image:
-    tag: "0.3.0"
+    tag: "0.4.0"
   config:
     allowlist:
       - host: can-gw.plant.example
