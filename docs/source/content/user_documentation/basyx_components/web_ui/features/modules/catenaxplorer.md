@@ -45,7 +45,7 @@ To open CatenaXplorer when the Web UI starts, set `START_PAGE_ROUTE_NAME=CatenaX
 
 Open **Business partner** in the sidebar. When the page opens or the infrastructure changes, CatenaXplorer loads the descriptors of the default or [linked](#opening-a-partner-from-a-link) partner at once. Changing partners clears the previous results. CatenaXplorer then waits until you select **Load all descriptors** before it sends a request. After a login, select **Load all descriptors** again.
 
-- **Configured partners** lists the entries in `catenaX.edc.partners`. The partner specified by `defaultPartnerId` is selected by default, otherwise the first partner in the list.
+- **Configured partners** lists the entries in `catenaX.edc.partners`. The partner specified by `defaultPartnerId` is selected by default, otherwise the first configured partner, or the most recently used one if none is configured.
 - **Recently used** lists up to eight partners per EDC proxy that you entered manually and loaded successfully in this browser.
 - Select **Use another partner…** to enter a **Counterparty ID** (the partner’s BPN) and **Counterparty DSP Address** (for example, `https://partner.example/api/v1/dsp`).
 
