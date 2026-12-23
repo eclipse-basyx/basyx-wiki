@@ -168,7 +168,7 @@ The new endpoint looks like this:
 }
 ```
 
-The endpoint takes the `interface` of the first other `SUBMODEL-3.x` endpoint of the descriptor, for example `SUBMODEL-3.2`, otherwise `SUBMODEL-3.0`. `endpointProtocol` is the scheme of the data plane URL.
+The new DSP endpoint copies the `interface` of the descriptor’s first non-DSP `SUBMODEL-3.x` endpoint, for example `SUBMODEL-3.2`. If none exists, it uses `SUBMODEL-3.0`. `endpointProtocol` is the scheme of the data plane URL.
 
 The data plane forwards the path `/submodels/<ID>` to the `baseUrl` of the asset. Point the asset at the root of your Submodel repository, not at its `/submodels` path, so the path is not doubled.
 
