@@ -558,7 +558,7 @@ In `jwt` mode, the BFF checks tokens more strictly. The Web UI needs no change, 
 | A token without `exp`, or with an `exp` that is not a number, is rejected. Previously it never expired. | `401 JWT_EXPIRATION_MISSING` |
 | A token of another issuer or for another audience is not authenticated. Previously it got a `403`. | `401 JWT_ISSUER_MISMATCH`, `401 JWT_AUDIENCE_MISMATCH` |
 | After a key rotation, tokens with the new key can be rejected for up to 30 seconds, see [Signing keys](#signing-keys). | `401 JWT_SIGNING_KEY_NOT_FOUND` |
-| A key that the identity provider removed is rejected within 10 minutes. Previously the BFF accepted it until it restarted. | `401 JWT_SIGNING_KEY_NOT_FOUND` |
+| The BFF rejects a removed signing key after the next successful JWKS refresh. Requests using cached keys trigger a background refresh after 10 minutes, see [Signing keys](#signing-keys). | `401 JWT_SIGNING_KEY_NOT_FOUND` |
 
 ---
 
