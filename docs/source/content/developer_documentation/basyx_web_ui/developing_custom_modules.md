@@ -379,7 +379,7 @@ For an optional link, use `useModuleHandling()`. Pass the module's file or folde
 | Function | Returns |
 | -------- | ------- |
 | `isModuleAvailable(moduleName)` | `true` if the module exists and meets all its requirements in the current state: device, infrastructure template, Catena-X access mode, selected AAS or node, environment variables, required modules, infrastructure endpoints, resource access and authentication. Hidden modules (`isVisibleModule: false`) and modules restricted by `visibleOnRoutes` count as available, because their route can be opened. |
-| `isModuleVisible(moduleName)` | `true` if the module is available and listed in the Modules menu on the current route |
+| `isModuleVisible(moduleName)` | `true` if the route is available and passes the visibility checks for the current route. Child routes inherit their module's visibility settings but have no separate menu entry. |
 | `getModuleRouteLocation(moduleName)` | The route location for a link to the module, or `undefined` if the module is not available. For a module with `preserveRouteQuery`, it keeps the current URL query, as the Modules menu does. |
 
 Wrap the calls in `computed` to keep them up to date:
