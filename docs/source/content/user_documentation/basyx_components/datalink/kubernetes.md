@@ -21,7 +21,7 @@ For CAN assets, see the [socketcand values example](./protocols.md#kubernetes-wi
 
 ## Stage 1: DataLink and the AAS Environment
 
-DataLink is off by default. Chart 3.22.0 defaults to DataLink 0.2.0. The example selects 0.4.0 explicitly. If you pin images by digest, update `datalink.image.digest` too. A digest takes precedence over the tag.
+DataLink is off by default. Chart 3.24.0 defaults to DataLink 0.3.0. The example selects 0.4.1 explicitly. If you pin images by digest, update `datalink.image.digest` too. A digest takes precedence over the tag.
 
 Allow the network of your devices in `datalink.config.allowlist`.
 
@@ -36,7 +36,7 @@ eventing:
 datalink:
   enabled: true
   image:
-    tag: "0.4.0"
+    tag: "0.4.1"
   config:
     allowlist:
       - 10.20.0.0/16
@@ -55,6 +55,32 @@ Check the pod and its mappings:
 ```bash
 kubectl get pods -l app.kubernetes.io/component=datalink
 kubectl logs -l app.kubernetes.io/component=datalink
+```
+
+### Memory
+
+The chart sets no memory limit for DataLink. If you set one, start with these values for up to 1,000 mappings:
+
+* `512Mi` without Lua transformations,
+* `1536Mi` with Lua transformations. This leaves room for [the Lua workers](./transformations.md#memory) at their default limit.
+
+Queues for ordered delivery (`aas.writes.queues`), large values and higher `lua.workers` or `lua.memoryLimitMiB` need more.
+
+```yaml
+datalink:
+  resources:
+    limits:
+      memory: 1536Mi # 512Mi without Lua transformations
+```
+
+In a [test over eight hours](https://github.com/eclipse-basyx/basyx-datalink/blob/main/benchmarks/reliability/results/memory/README.md) with 1,000 MQTT mappings and 1,000 updates per second, DataLink took about 120 MiB, and up to 240 MiB for a short time when it read all mappings again. With a small Lua transformation in each mapping it took about 295 MiB and up to 470 MiB. The test ran in Docker, not on Kubernetes.
+
+DataLink up to 0.4.0 can take more memory over hours on nodes that have transparent huge pages set to `always`. If you can not upgrade to 0.4.1, set the variable that the newer image has:
+
+```yaml
+datalink:
+  environment:
+    GODEBUG: disablethp=1
 ```
 
 ## Stage 2: Keycloak and BaSyx Studio

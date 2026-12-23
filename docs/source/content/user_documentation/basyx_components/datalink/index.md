@@ -10,6 +10,13 @@ DataLink is written in Go and succeeds the archived [BaSyx DataBridge](../databr
 DataLink is at version 0.x. Expect breaking changes between releases, and test it carefully before you rely on it in production.
 ```
 
+## Upgrading from 0.4.0
+
+DataLink 0.4.1 needs no changes to your configuration. It fixes two problems:
+
+* The memory of the container grew over hours on hosts that have transparent huge pages set to `always`, such as Docker Desktop. The image now sets `GODEBUG=disablethp=1`. Set it yourself if you run the binary without the image, and keep it if you set `GODEBUG` for something else. [Memory](./kubernetes.md#memory) has the values to expect.
+* Some OPC UA servers refused anonymous sessions with `BadIdentityTokenInvalid`.
+
 ## Upgrading from 0.3.0
 
 Lua transformations now run in worker processes with a memory limit. If your mappings have transformations, check the memory of the container before you upgrade. With the defaults and 4 or more CPUs, the workers can need up to about 630 MiB on top of DataLink's own memory. A transformation that needs more than 128 MiB makes its mapping `failing`, and at most 4 transformations run at the same time. [Memory](./transformations.md#memory) explains the settings.
