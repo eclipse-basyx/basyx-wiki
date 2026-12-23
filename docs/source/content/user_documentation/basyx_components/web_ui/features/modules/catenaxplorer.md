@@ -6,7 +6,7 @@ The selected infrastructure determines how CatenaXplorer connects to the registr
 
 | Access mode | Source of the descriptors | What you can do |
 | --- | --- | --- |
-| **direct** | The DTR configured in `digitalTwinRegistry`, typically your own | Browse, search, create, edit, duplicate and delete descriptors. Open Submodels in the viewer or editor. |
+| **direct** | The DTR configured in `digitalTwinRegistry`, typically your own | Browse, search, create, edit, duplicate and delete descriptors. Add, edit and delete the DSP endpoints of Submodel descriptors. Open Submodels in the viewer or editor. |
 | **edc** | A partner’s DTR via your Eclipse Dataspace Connector (EDC) and the [Catena-X EDC BFF](../catena_x_edc_bff.md) | Browse and search descriptors and load Submodels. Access is **read-only**. |
 
 ---
@@ -102,15 +102,15 @@ In **Details**, you can check the **Global Asset ID**, **Asset Kind**, **Asset T
 
 Under **Submodel Descriptors**, check the **Semantic ID**, **Supplemental Semantic IDs** and **Endpoints** for each Submodel. Markers next to each Submodel name show the supplemental semantic IDs.
 
+The endpoint table marks DSP endpoints with a **DSP** chip and lists their **EDC Asset** and **DSP** endpoint below the `href`. The last column holds the actions of each endpoint.
+
 ### Loading Submodels
 
-In **direct** mode, select **Open Submodel**. CatenaXplorer checks that the Submodel ID matches the descriptor, then opens the editor if `ALLOW_EDITING` is enabled or the viewer otherwise. On a phone, it opens the visualization.
+In **direct** mode, select **Open Submodel** in the row of an endpoint. The button appears for `SUBMODEL-3.x` and `SUBMODEL-REPOSITORY-3.x` endpoints, not for DSP endpoints. The `href` of the row must return the Submodel identified by the descriptor. CatenaXplorer checks that the Submodel ID matches the descriptor, then opens the editor if `ALLOW_EDITING` is enabled or the viewer otherwise. On a phone, it opens the visualization.
 
-CatenaXplorer prefers `SUBMODEL-3.0`, followed by other `SUBMODEL-3.x` interfaces, `SUBMODEL-REPOSITORY-3.0` and other `SUBMODEL-REPOSITORY-3.x` interfaces. The selected endpoint needs an `href` that returns the Submodel identified by the descriptor.
+In **edc** mode, select **Load Submodel** in the row of a DSP endpoint. Below the descriptor, you can view the SubmodelElements as a **Table** or inspect the **JSON**. The title names the endpoint the Submodel came from. Select **Reload Submodel** to refresh the data. These Submodels are read-only. While one endpoint loads, the others wait.
 
-In **edc** mode, select **Load Submodel**. Below the descriptor, you can view the SubmodelElements as a **Table** or inspect the **JSON**. Select **Reload Submodel** to refresh the data. These Submodels are read-only.
-
-In **edc** mode, CatenaXplorer selects the first endpoint with `subprotocol: DSP` and a nonempty `subprotocolBody`. If none matches, it selects the first endpoint with a nonempty body. The selected endpoint must contain both fields below in its `protocolInformation` object.
+A DSP endpoint has `subprotocol: DSP` in its `protocolInformation` object. **Load Submodel** is disabled unless it also contains both fields below.
 
 - `href` with the Submodel URL
 - `subprotocolBody` with the asset ID and provider DSP endpoint, for example `id=<asset ID>;dspEndpoint=https://provider.example/api/v1/dsp`
@@ -143,7 +143,44 @@ The form groups the fields by section.
 
 After you confirm, **Delete** removes the AAS descriptor from the registry. It leaves the Submodels intact.
 
-CatenaXplorer uses the infrastructure’s authentication settings to call the DTR’s AAS Registry API (`POST`, `PUT` and `DELETE` on `/shell-descriptors`).
+### DSP Endpoints
+
+A DSP endpoint lets partners fetch a Submodel of your registry through your EDC. With `ALLOW_EDITING` enabled, you can add, edit and delete the DSP endpoints of each Submodel descriptor. Without it, the endpoint table only shows them.
+
+To fill in the values, CatenaXplorer uses a second Catena-X infrastructure with `edc` access whose `catenaX.edc.proxyId` points to your own EDC. Optionally set its `catenaX.edc.dspEndpoint` and `catenaX.edc.dataplaneUrl`, see [Infrastructure Configuration](../catena_x_edc_bff.md#infrastructure-configuration).
+
+1. Open a Submodel descriptor and select **Add DSP Endpoint** below its endpoints.
+2. Select the **EDC Infrastructure**. The dialog fills in **DSP Endpoint** and **Data Plane URL** from its configuration. You can change both.
+3. Check the **Asset ID**. The dialog lists the Submodel Service assets (`cx-taxo:SubmodelBundle`) of that EDC and preselects the one whose `baseUrl` is the root of your Submodel Service, otherwise the first one. You can also type an asset ID.
+4. Check the **Submodel Descriptor** preview and select **Add**.
+
+The new endpoint looks like this:
+
+```json
+{
+  "interface": "SUBMODEL-3.0",
+  "protocolInformation": {
+    "href": "<Data Plane URL>/submodels/<base64url-encoded Submodel ID>",
+    "endpointProtocol": "https",
+    "subprotocol": "DSP",
+    "subprotocolBody": "id=<Asset ID>;dspEndpoint=<DSP Endpoint>"
+  }
+}
+```
+
+The endpoint takes the `interface` of the first other `SUBMODEL-3.x` endpoint of the descriptor, for example `SUBMODEL-3.2`, otherwise `SUBMODEL-3.0`. `endpointProtocol` is the scheme of the data plane URL.
+
+The data plane forwards the path `/submodels/<ID>` to the `baseUrl` of the asset. Point the asset at the root of your Submodel repository, not at its `/submodels` path, so the path is not doubled.
+
+Select **Edit DSP Endpoint** in the row of a DSP endpoint when your data plane or EDC asset has changed. The dialog opens with the current values. Selecting an EDC infrastructure is optional here: it refills the DSP endpoint and data plane URL and keeps the asset ID. Saving changes only `href`, `endpointProtocol` and the `id` and `dspEndpoint` values in `subprotocolBody`. Other fields and body values stay.
+
+Select **Delete DSP Endpoint** to remove a DSP endpoint after confirming. The last endpoint of a Submodel descriptor can't be deleted.
+
+CatenaXplorer saves only the changed Submodel descriptor and then reloads its AAS descriptor. Changes that others have made to the AAS descriptor in the meantime are kept.
+
+### Registry API Calls
+
+CatenaXplorer uses the infrastructure’s authentication settings to call the DTR’s AAS Registry API: `POST`, `PUT` and `DELETE` on `/shell-descriptors` for AAS descriptors, `PUT` on `/shell-descriptors/{aasId}/submodel-descriptors/{submodelId}` for DSP endpoints.
 
 ---
 
@@ -160,7 +197,12 @@ CatenaXplorer uses the infrastructure’s authentication settings to call the DT
 | `502 CATALOG_REQUEST_FAILED` or `502 CONTRACT_NEGOTIATION_FAILED` | Check the upstream status in the message. For example, `Catalog request failed (401)` means the administrator should check the EDC API key and header. |
 | The upstream status is 400 during a transfer | Check the error details, the partner’s DSP endpoint, DSP version and policy requirements. |
 | EDR polling timeout | Check whether your EDC meets the policy requirements for the partner’s DTR asset. If negotiations take longer than expected, increase `CX_EDC_EDR_POLLING_ATTEMPTS`. |
-| *This submodel descriptor has no complete DSP endpoint information.* | Ask the partner to check the [selected endpoint](#loading-submodels). Its `protocolInformation` needs a nonempty `href` and a `subprotocolBody` containing both `id` and `dspEndpoint`. |
+| *This submodel descriptor has no complete DSP endpoint information.* | No endpoint of the Submodel descriptor has `subprotocol: DSP`. Ask the partner to add a [DSP endpoint](#loading-submodels). |
+| **Load Submodel** is disabled: *This DSP endpoint has no asset ID or DSP endpoint.* | Ask the partner to check the endpoint. Its `protocolInformation` needs a nonempty `href` and a `subprotocolBody` containing both `id` and `dspEndpoint`. |
+| *Could not load the submodel service assets of EDC proxy "…"* | Check `catenaX.edc.proxyId` of the selected EDC infrastructure. With HTTP 404, the BFF knows no proxy with this ID, or the EDC behind it has no Management API at the configured URL. You can still type the asset ID. |
+| *No submodel service asset found in this EDC.* | Create a Submodel Service asset in the [Eclipse Dataspace Connector](eclipse_dataspace_connector.md#assets) module, or type the asset ID. |
+| *Could not derive the data plane URL from the current href: …* | The `href` of the DSP endpoint doesn't end in `/submodels/<base64url-encoded Submodel ID>`. Enter the data plane URL. |
+| *This DSP endpoint already exists.* | Another DSP endpoint of the Submodel descriptor has the same `href`, asset ID and DSP endpoint. |
 | *The endpoint resolved to Submodel "…", but the descriptor identifies "…".* | Correct the `href` in the Submodel descriptor. It points to a different Submodel. |
 | *The standalone Submodel viewer/editor is disabled in this deployment.* | Enable `SM_VIEWER_EDITOR` to open Submodels from the CatenaXplorer. |
 | *Untrusted endpoint blocked.* | Check the origin of the Submodel endpoint. If you trust it, add it to the infrastructure’s `trustedOrigins`. |

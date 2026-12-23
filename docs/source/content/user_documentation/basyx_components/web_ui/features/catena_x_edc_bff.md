@@ -105,6 +105,7 @@ infrastructures:
 | `catenaX.edc.partners` | Business partners, each with `id`, optional `name`, `counterPartyId` (the BPN of the partner) and `counterPartyAddress` (its DSP endpoint) |
 | `catenaX.edc.defaultPartnerId` | Preselected partner ID. If omitted, the Web UI selects the first partner |
 | `catenaX.edc.defaultCounterPartyId`, `defaultCounterPartyAddress` | Older way to configure a single partner, still supported |
+| `catenaX.edc.dspEndpoint`, `catenaX.edc.dataplaneUrl` | DSP endpoint and public data plane URL of your own EDC (optional). CatenaXplorer fills them in when you [add a DSP endpoint](modules/catenaxplorer.md#dsp-endpoints) to a Submodel descriptor. |
 
 `components` may be omitted for an infrastructure that only uses the EDC.
 
