@@ -69,7 +69,7 @@ Use **Filter by Asset Type** to narrow the list.
 | **All** | All assets |
 | **Digital Twin Registry** | Assets with the Catena-X type `cx-taxo:DigitalTwinRegistry` |
 | **Submodel Service** | Assets with the Catena-X type `cx-taxo:SubmodelBundle` |
-| **Push Asset** | Assets whose ID, `displayName` or `description` contains the word `push` |
+| **Push Asset** | Assets whose ID, `displayName` or `description` contains the word `push`, excluding assets typed as `cx-taxo:DigitalTwinRegistry` |
 | **Digital Product Passport** | Assets whose ID, `displayName` or `description` contains `DPP` or `Digital Product Passport` |
 | **Asset Administration Shell** | ID, `displayName` or `description` contains `AAS` or `Asset Administration Shell`. The filter excludes matches classified as Submodels or services. |
 | **Submodel** | Assets typed as `cx-taxo:Submodel` or matching `Submodel` or the whole word `SM` in the same fields. The filter excludes services. |
@@ -203,7 +203,7 @@ Digital Twin Registries and Submodel Services have their own APIs, so **Fetch Da
 
 ![Eclipse Dataspace Connector - Send Data](../images/modules/edc/edc_catalog_send_data.png)
 
-**Send Data** appears for a push asset when its ID (`@id`, or `id` in a compacted catalog), `displayName` or `description` contains the word `push`. A match in `name` alone does not count. The button opens a dialog for sending an AAS or Submodel to the partner. If you lack data push permission, the button is disabled and the tooltip explains why.
+**Send Data** appears for a push asset when its ID (`@id`, or `id` in a compacted catalog), `displayName` or `description` contains the word `push`. A match in `name` alone does not count. An asset of the Catena-X type `cx-taxo:DigitalTwinRegistry` is no push asset, even if its text mentions push. It shows **Open in CatenaXplorer** instead, see [Fetch Data](#fetch-data). The button opens a dialog for sending an AAS or Submodel to the partner. If you lack data push permission, the button is disabled and the tooltip explains why.
 
 1. Select a [source infrastructure](#create-asset-from-aas-infrastructure) and an **AAS**. The dialog preselects all loaded Submodels. Keep at least one selected for **Send AAS**, or exactly one for **Send Submodel**.
 2. Review the **AAS Environment** preview. If you select one Submodel, you can also preview it separately. A warning lists the first metamodel violations, such as an invalid `idShort`. You can still send the data, but the partner may reject it.
