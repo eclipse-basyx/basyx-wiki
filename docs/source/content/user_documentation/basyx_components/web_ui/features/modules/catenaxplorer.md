@@ -110,7 +110,7 @@ In **direct** mode, select **Open Submodel** in the row of an endpoint. The butt
 
 In **edc** mode, select **Load Submodel** in the row of a DSP endpoint. Below the descriptor, you can view the SubmodelElements as a **Table** or inspect the **JSON**. The title names the endpoint the Submodel came from. To refresh the data, select **Load Submodel** again in the same row. These Submodels are read-only. While one endpoint loads, the others wait.
 
-A DSP endpoint has `subprotocol: DSP` in its `protocolInformation` object. **Load Submodel** is disabled unless it also contains both fields below.
+A DSP endpoint has `subprotocol: DSP` in its `protocolInformation` object. CatenaXplorer hides the row if `href` is missing or empty. If `subprotocolBody` lacks the asset ID or provider DSP endpoint, the row appears with **Load Submodel** disabled. Check both fields in `protocolInformation`.
 
 - `href` with the Submodel URL
 - `subprotocolBody` with the asset ID and provider DSP endpoint, for example `id=<asset ID>;dspEndpoint=https://provider.example/api/v1/dsp`
