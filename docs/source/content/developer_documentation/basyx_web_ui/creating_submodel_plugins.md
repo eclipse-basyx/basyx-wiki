@@ -209,7 +209,7 @@ Do not implement naming fallbacks manually. Use the composables from the core UI
 * `uniqueNameToDisplay(...)` for an element shown among its siblings, e.g. in a list or table
 * `descriptionToDisplay(...)`
 
-`nameToDisplay(referable, language, defaultNameToDisplay)` returns the first of these values that is set:
+`nameToDisplay(referable, language, defaultNameToDisplay)` returns the first of these values that is set, or an empty string if none is:
 
 1. `displayName` in the given language
 2. `preferredName` in the given language, from the Concept Descriptions already attached to the Referable (`conceptDescriptions`). It sends no request.
@@ -219,7 +219,9 @@ Do not implement naming fallbacks manually. Use the composables from the core UI
 
 Like `displayName`, `preferredName` must match the language code exactly: `en` doesn't match `EN` or `en-US`.
 
-Siblings that share a Concept Description get the same `preferredName`. `uniqueNameToDisplay(referable, siblings, language)` keeps them apart. It appends the `idShort` to a name that another sibling shares, e.g. `Temperature (InletTemperature)`, unless the name equals the `idShort`. An element without `idShort`, such as the child of a SubmodelElementList, always gets its index in front, e.g. `[0] Temperature`, as in the tree. Pass all elements shown in the same group as `siblings`, the element included.
+Siblings that share a Concept Description get the same `preferredName`. `uniqueNameToDisplay(referable, siblings, language)` keeps them apart. It appends the `idShort` to a name that another sibling shares, e.g. `Temperature (InletTemperature)`, unless the name equals the `idShort`. An element without `idShort`, such as the child of a SubmodelElementList, always gets its index in front, e.g. `[0] Temperature`, as in the tree. Pass all elements shown in the same group as `siblings`, the element included. Without an `idShort` or a name, it shows the `modelType`, e.g. `[0] SubmodelElementCollection`.
+
+`uniqueNameToDisplay()` and the `preferredName` fallback are available in releases after `eclipsebasyx/aas-gui:v2-261215`.
 
 See [Design Guidelines](design_guidelines.md) for details.
 
