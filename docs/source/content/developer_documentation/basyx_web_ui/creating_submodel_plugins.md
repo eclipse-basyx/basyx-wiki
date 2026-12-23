@@ -215,7 +215,7 @@ Do not implement naming fallbacks manually. Use the composables from the core UI
 2. `preferredName` in the given language, from the Concept Descriptions already attached to the Referable (`conceptDescriptions`). It sends no request.
 3. `defaultNameToDisplay`
 4. `idShort`
-5. `id`
+5. `id`, unless it is a UUID v4 or the Referable is the child of a SubmodelElementList
 
 Like `displayName`, `preferredName` must match the language code exactly: `en` doesn't match `EN` or `en-US`.
 
