@@ -59,16 +59,21 @@ kubectl logs -l app.kubernetes.io/component=datalink
 
 ### Memory
 
-The chart sets no memory limit for DataLink. To set one, start with 512 MiB for 1,000 mappings without transformations:
+The chart sets no memory limit for DataLink. If you set one, start with these values for up to 1,000 mappings:
+
+* `512Mi` without Lua transformations,
+* `1536Mi` with Lua transformations. This leaves room for [the Lua workers](./transformations.md#memory) at their default limit.
+
+Queues for ordered delivery (`aas.writes.queues`), large values and higher `lua.workers` or `lua.memoryLimitMiB` need more.
 
 ```yaml
 datalink:
   resources:
     limits:
-      memory: 512Mi
+      memory: 1536Mi # 512Mi without Lua transformations
 ```
 
-In a [test over eight hours](https://github.com/eclipse-basyx/basyx-datalink/blob/main/benchmarks/reliability/results/memory/README.md) with 1,000 MQTT mappings and 1,000 updates per second, DataLink took about 120 MiB, and up to 240 MiB for a short time when it read all mappings again. With a small Lua transformation in each mapping it took about 295 MiB and up to 470 MiB. Then use 1.5 GiB, which leaves room for [the Lua workers](./transformations.md#memory) at their default limit. The test ran in Docker, not on Kubernetes.
+In a [test over eight hours](https://github.com/eclipse-basyx/basyx-datalink/blob/main/benchmarks/reliability/results/memory/README.md) with 1,000 MQTT mappings and 1,000 updates per second, DataLink took about 120 MiB, and up to 240 MiB for a short time when it read all mappings again. With a small Lua transformation in each mapping it took about 295 MiB and up to 470 MiB. The test ran in Docker, not on Kubernetes.
 
 DataLink up to 0.4.0 can take more memory over hours on nodes that have transparent huge pages set to `always`. If you can not upgrade to 0.4.1, set the variable that the newer image has:
 
