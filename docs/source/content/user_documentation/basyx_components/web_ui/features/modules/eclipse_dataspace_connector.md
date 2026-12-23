@@ -29,7 +29,7 @@ With `CX_EDC_BFF_AUTH_MODE=jwt`, you also need a role for the requested write. I
 ```
 
 ```{note}
-The BFF picks the Dataspace Protocol (DSP) version that both your EDC and the partner’s connector support, DSP `2025-1` or `0.8`. See [Dataspace Protocol versions](../catena_x_edc_bff.md#dataspace-protocol-versions).
+When both connectors advertise their Dataspace Protocol (DSP) versions, the BFF prefers `2025-1`, then `0.8`, then `2024/1` among the versions they share. See [Dataspace Protocol versions](../catena_x_edc_bff.md#dataspace-protocol-versions).
 ```
 
 ---

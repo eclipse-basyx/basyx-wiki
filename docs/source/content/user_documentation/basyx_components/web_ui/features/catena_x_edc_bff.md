@@ -397,12 +397,13 @@ The BFF picks the DSP version for each partner. It ignores any `protocol` value 
 
 1. Before a catalog request, the BFF reads `/.well-known/dspace-version` below the partner’s DSP address, for example `https://partner.example.com/api/v1/dsp/.well-known/dspace-version`. For an address that ends in a version path such as `/2025-1`, it looks up to two path segments above it.
 2. It reads the same list at the `dspEndpoint` of your own EDC. Without `dspEndpoint`, or if your EDC doesn’t answer, every version of the partner counts.
-3. It uses the newest version that both lists contain, in the order 2025-1, 0.8, 2024/1.
+3. It uses the first version that both lists contain, in the order 2025-1, 0.8, 2024/1.
 
 | Version | Partner address used | Protocol |
 | --- | --- | --- |
 | 2025-1 | `https://partner.example.com/api/v1/dsp/2025-1` | `dataspace-protocol-http:2025-1` |
 | 0.8 | `https://partner.example.com/api/v1/dsp` | `dataspace-protocol-http` |
+| 2024/1 | `https://partner.example.com/api/v1/dsp/2024/1` | `dataspace-protocol-http:2024/1` |
 
 The BFF keeps the query string. For example, `https://partner.example.com/api/v1/dsp?tenant=a` becomes `https://partner.example.com/api/v1/dsp/2025-1?tenant=a` for DSP 2025-1.
 
