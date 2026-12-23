@@ -142,7 +142,7 @@ The DSP endpoint of each partner must match an entry in the proxy’s [allowlist
 | `CX_EDC_DEFAULT_API_KEY` | `apiKey` | Management API key of your EDC. Required | - |
 | `CX_EDC_DEFAULT_API_KEY_HEADER` | `apiKeyHeader` | Header of the API key | `X-Api-Key` |
 | `CX_EDC_DEFAULT_PARTICIPANT_ID` | `participantId` | Your own participant ID, shown in the status (optional) | - |
-| `CX_EDC_DEFAULT_DSP_ENDPOINT` | `dspEndpoint` | Your own DSP endpoint (optional, metadata only) | - |
+| `CX_EDC_DEFAULT_DSP_ENDPOINT` | `dspEndpoint` | Your own DSP endpoint (optional). The BFF reads its DSP versions to pick one your EDC speaks, see [Dataspace Protocol versions](#dataspace-protocol-versions) | - |
 | `CX_EDC_DEFAULT_DATA_PLANE_PROXY_URL` | `dataPlaneProxyUrl` | Data plane proxy URL (optional, metadata only) | - |
 
 ### Access of the Default Proxy
@@ -307,11 +307,21 @@ For [data transfers](#data-transfers), the BFF can reuse an Endpoint Data Refere
 
 </details>
 
+#### Signing Keys
+
+The BFF caches the signing keys from `CX_EDC_BFF_AUTH_JWKS_URL`.
+
+- It fetches the JWKS at most every 30 seconds, even for tokens with an unknown key ID. After a key rotation, tokens with the new key can get `401 JWT_SIGNING_KEY_NOT_FOUND` for up to 30 seconds.
+- It fetches the JWKS again after 10 minutes. Requests with a cached key don’t wait for this. A key that the identity provider removed is rejected once the new JWKS has arrived.
+- A fetch times out after 10 seconds. If it fails, the BFF logs `JWKS refresh from … failed: …` and keeps using the keys it fetched before. Without cached keys, it answers `500 COULD_NOT_FETCH_JWKS_<status>` until the next attempt.
+
+If `iss` or `aud` of a token differ from the configured values, the BFF answers `401` and logs the expected and the received value. The Web UI then asks the user to sign in again, which does not help. Compare the logged values with `CX_EDC_BFF_AUTH_ISSUER` and `CX_EDC_BFF_AUTH_AUDIENCE`.
+
 ### Allowlists
 
 If you can browse a partner’s catalog but cannot load data, check both allowlists. The BFF checks the origin and path of each endpoint.
 
-- `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` lists partner DSP endpoints for catalog requests and contract negotiations. An unlisted address returns `400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED`.
+- `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` lists partner DSP endpoints for catalog requests, contract negotiations and the lookup of the partner’s [DSP versions](#dataspace-protocol-versions). An unlisted address returns `400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED`. List the address without a version path such as `/2025-1`, so every DSP version can be reached.
 - `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES` lists the data plane endpoints that partners supply in their EDRs. These often use a different host or path. The BFF returns `502 DATA_PLANE_ADDRESS_NOT_ALLOWED` with the rejected origin if the endpoint does not match.
 
 The data plane allowlist has no default and inherits nothing from the DSP allowlist. If it is empty, the BFF logs a warning for that proxy at startup. Catalog requests can still succeed, but you cannot load DTR descriptors, Submodels or other data through that proxy.
@@ -381,15 +391,32 @@ If the client disconnects or a proxy times out, the BFF stops polling and sends 
 
 ## Dataspace Protocol and Supported EDC Versions
 
-### Dataspace Protocol 2025-1
+### Dataspace Protocol Versions
 
-The BFF uses **`dataspace-protocol-http:2025-1`** for all catalog, DTR and contract requests. It ignores any `protocol` value sent by the browser.
+The BFF picks the DSP version for each partner. It ignores any `protocol` value sent by the browser.
 
-The BFF appends `/2025-1` to the partner’s DSP address unless the version path is already present. It preserves the query string. For example, `https://partner.example.com/api/v1/dsp?tenant=a` becomes `https://partner.example.com/api/v1/dsp/2025-1?tenant=a`.
+1. Before a catalog request, the BFF reads `/.well-known/dspace-version` below the partner’s DSP address, for example `https://partner.example.com/api/v1/dsp/.well-known/dspace-version`. For an address that ends in a version path such as `/2025-1`, it looks up to two path segments above it.
+2. It reads the same list at the `dspEndpoint` of your own EDC. Without `dspEndpoint`, or if your EDC doesn’t answer, every version of the partner counts.
+3. It uses the newest version that both lists contain, in the order 2025-1, 0.8, 2024/1.
 
-```{important}
-**Partner connectors must support DSP 2025-1** (Tractus-X EDC 0.11 or later). Use 0.12.3 or later for the security fix. Neither module can reach partners that only support DSP 0.8.
+| Version | Partner address used | Protocol |
+| --- | --- | --- |
+| 2025-1 | `https://partner.example.com/api/v1/dsp/2025-1` | `dataspace-protocol-http:2025-1` |
+| 0.8 | `https://partner.example.com/api/v1/dsp` | `dataspace-protocol-http` |
+
+The BFF keeps the query string. For example, `https://partner.example.com/api/v1/dsp?tenant=a` becomes `https://partner.example.com/api/v1/dsp/2025-1?tenant=a` for DSP 2025-1.
+
+If the partner gives no usable answer or the lists have no version in common, the BFF tries DSP 2025-1 and then DSP 0.8. It tries 0.8 only if the error shows that 2025-1 isn’t spoken: your EDC reports `No provider dispatcher registered for protocol`, or the partner answers `404 Not Found`. Other errors, such as a missing credential, an unreachable partner or a DSP error, are returned at once. The BFF never tries 2024/1 this way.
+
+The contract negotiation uses the version of its catalog request. The BFF caches the version per proxy and partner for 10 minutes, a failed lookup for 1 minute. The lookup uses the [allowlist](#allowlists) and `CX_EDC_REQUEST_TIMEOUT_MS` and doesn’t follow redirects.
+
+```{note}
+The BFF ranks DSP 2024/1 below 0.8. Tractus-X EDC 0.10 lists both, but can’t read the tokens of 0.11 in DSP 2024/1 (`Invalid JWS header`).
+
+A consumer EDC on 0.13.0 can read the catalog of a partner on 0.10 with DSP 0.8, but its contract negotiations end in `TERMINATED`. It rejects the agreement of 0.10, whose `odrl:assigner` and `odrl:assignee` have no `@id`. The BFF can’t work around this.
 ```
+
+Set `dspEndpoint` for each proxy, so the BFF only picks versions your EDC speaks.
 
 ### Supported Tractus-X EDC Versions
 
@@ -423,7 +450,7 @@ All routes are below `/api/catena-x/edc/<proxyId>/`. Request and response bodies
 | `assets`, `policydefinitions`, `contractdefinitions` | POST | Creates a resource | management writes |
 | `assets/<id>`, `policydefinitions/<id>`, `contractdefinitions/<id>` | PUT | Updates a resource | management writes |
 | `assets/<id>`, `policydefinitions/<id>`, `contractdefinitions/<id>` | DELETE | Deletes a resource | management writes |
-| `dtr/shell-descriptors`, `dtr/shell-descriptors/by-id` | POST | Shell descriptors from the DTR of a partner (CatenaXplorer) | |
+| `dtr/shell-descriptors`, `dtr/shell-descriptors/by-id` | POST | Shell descriptors from the DTR of a partner (CatenaXplorer). Supply `dtrAssetId` to use a specific DTR, otherwise the BFF uses the first DTR in the partner’s catalog. The dataset must have the type `cx-taxo:DigitalTwinRegistry`. | |
 | `submodels/fetch` | POST | Submodel from the data plane of a partner (CatenaXplorer) | |
 | `data/fetch` | POST | Gets the data of a partner's asset from its data plane, with a cached EDR or after a negotiation | |
 | `data/push` | POST | Posts data to the data plane of a partner's push asset, with a cached EDR or after a negotiation (body at most 16 MB) | data push |
@@ -470,8 +497,8 @@ During a DTR, Submodel or data transfer, a failed catalog request or contract ne
 | 400 | `EDC_QUERY_SPEC_UNSUPPORTED` | The query contains an unsupported field, filter or sort order. See [Queries](#queries). |
 | 400 | `EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED` | The DSP address of the partner is not in `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` |
 | 401 | `MISSING_BEARER_TOKEN` | `jwt` mode, but the request has no token |
-| 401 | `JWT_EXPIRED`, `JWT_NOT_ACTIVE_YET`, `INVALID_JWT_FORMAT`, `UNSUPPORTED_JWT_HEADER`, `JWT_SIGNING_KEY_NOT_FOUND`, `INVALID_JWT_SIGNATURE` | The token is not accepted |
-| 403 | `JWT_ISSUER_MISMATCH`, `JWT_AUDIENCE_MISMATCH` | `iss` or `aud` of the token differ from `CX_EDC_BFF_AUTH_ISSUER` or `CX_EDC_BFF_AUTH_AUDIENCE` |
+| 401 | `JWT_EXPIRED`, `JWT_EXPIRATION_MISSING`, `JWT_NOT_ACTIVE_YET`, `INVALID_JWT_FORMAT`, `UNSUPPORTED_JWT_HEADER`, `JWT_SIGNING_KEY_NOT_FOUND`, `INVALID_JWT_SIGNATURE` | The token is not accepted. A token without a numeric `exp` is always rejected. |
+| 401 | `JWT_ISSUER_MISMATCH`, `JWT_AUDIENCE_MISMATCH` | `iss` or `aud` of the token differ from `CX_EDC_BFF_AUTH_ISSUER` or `CX_EDC_BFF_AUTH_AUDIENCE`. The BFF logs the expected and the received value. |
 | 403 | `JWT_ROLE_MISSING` | None of the [accepted token claims](#authentication) contains a role in `CX_EDC_BFF_REQUIRED_ROLES` |
 | 403 | `EDC_PROXY_READ_ROLE_MISSING` | The user lacks a required read role. In `jwt` mode an unknown proxy ID produces the same error. |
 | 403 | `EDC_MANAGEMENT_WRITES_DISABLED`, `EDC_DATA_PUSH_DISABLED` | The write is not allowed for the proxy |
@@ -479,7 +506,7 @@ During a DTR, Submodel or data transfer, a failed catalog request or contract ne
 | 404 | - | Unknown proxy ID in `none` mode |
 | 404 | `ROUTE_NOT_FOUND` | No route with this path and method |
 | 413 | `REQUEST_BODY_IS_TOO_LARGE` | The request body is larger than 64 KiB, or 16 MB for `data/push` |
-| 500 | `COULD_NOT_FETCH_JWKS_<status>`, `COULD_NOT_PARSE_JWKS` | The BFF can't load or parse the JWKS |
+| 500 | `COULD_NOT_FETCH_JWKS_<status>`, `COULD_NOT_FETCH_JWKS_TIMEOUT`, `COULD_NOT_PARSE_JWKS` | The BFF can't load or parse the JWKS, see [Signing keys](#signing-keys) |
 | 502 | `EDC_MANAGEMENT_API_UNAUTHORIZED` | The EDC returned 401 or 403 on a direct management, catalog or discovery request |
 | 502 | `CATALOG_REQUEST_FAILED`, `CONTRACT_NEGOTIATION_FAILED` | The EDC rejected the catalog request or negotiation during a transfer. Check the upstream status and details. |
 | 502 | `DATA_PLANE_ADDRESS_NOT_ALLOWED` | The data plane is not in `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES` |
@@ -494,10 +521,12 @@ During a DTR, Submodel or data transfer, a failed catalog request or contract ne
 
 ## Upgrading
 
+### From a Version Without the Eclipse Dataspace Connector Module
+
 If your Web UI already runs CatenaXplorer and predates the Eclipse Dataspace Connector module, check these settings before upgrading.
 
 1. Set `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES` to your partners’ public data plane endpoints. It has no default and inherits nothing from `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES`. Without it, the BFF warns at startup and transfers fail with `502 DATA_PLANE_ADDRESS_NOT_ALLOWED`. The error identifies the rejected origin.
-2. Confirm that partners support DSP 2025-1 (Tractus-X EDC 0.11 or later). DSP 0.8 alone no longer works. The BFF ignores `protocol` in requests.
+2. Set `dspEndpoint` of each proxy (`CX_EDC_DEFAULT_DSP_ENDPOINT` for the `default` proxy), so the BFF picks only [DSP versions](#dataspace-protocol-versions) your EDC speaks. The BFF ignores `protocol` in requests.
 3. Use `https:` for DSP and data plane addresses. `CX_EDC_ALLOW_INSECURE_COUNTER_PARTY_ADDRESSES` now permits only `http:` as an alternative. Previously it allowed any scheme.
 4. Review the `default` entry in `CX_EDC_PROXY_CONFIG_*`. Nonempty `CX_EDC_DEFAULT_*` variables now override only their matching fields. Previously, setting `CX_EDC_DEFAULT_MANAGEMENT_URL` or `CX_EDC_DEFAULT_API_KEY` cleared the other fields.
 5. If you run another reverse proxy, allow 16 MB request bodies and set its read timeout above the longest expected [data transfer](#data-transfers).
@@ -517,6 +546,19 @@ If you call the BFF directly, update your error handling for these responses.
 | The BFF translates a 401 or 403 on direct management, catalog or discovery requests so the Web UI does not ask the user to sign in again. | `502 EDC_MANAGEMENT_API_UNAUTHORIZED` |
 
 Management writes and data push remain disabled by default. See [Writes](#writes) to enable either operation.
+
+### From v2-261215
+
+The BFF now picks the [DSP version](#dataspace-protocol-versions) of each partner and reaches partners that only support DSP 0.8 again. Set `dspEndpoint` of each proxy, so it picks only versions your EDC speaks.
+
+In `jwt` mode, the BFF checks tokens more strictly. The Web UI needs no change, because the tokens of common identity providers such as Keycloak carry `exp`. If you call the BFF directly, check your error handling.
+
+| Change | Response |
+| --- | --- |
+| A token without `exp`, or with an `exp` that is not a number, is rejected. Previously it never expired. | `401 JWT_EXPIRATION_MISSING` |
+| A token of another issuer or for another audience is not authenticated. Previously it got a `403`. | `401 JWT_ISSUER_MISMATCH`, `401 JWT_AUDIENCE_MISMATCH` |
+| After a key rotation, tokens with the new key can be rejected for up to 30 seconds, see [Signing keys](#signing-keys). | `401 JWT_SIGNING_KEY_NOT_FOUND` |
+| A key that the identity provider removed is rejected within 10 minutes. Previously the BFF accepted it until it restarted. | `401 JWT_SIGNING_KEY_NOT_FOUND` |
 
 ---
 
@@ -547,7 +589,7 @@ The following warnings allow startup but may affect transfers or write access.
 | Problem | Solution |
 | --- | --- |
 | `404` from `/api/catena-x/edc/...` for every request | In `none` mode, check `catenaX.edc.proxyId` against the configured proxies. In `jwt` mode an unknown proxy ID returns `403 EDC_PROXY_READ_ROLE_MISSING`. If nginx itself answers, check `CX_EDC_BFF_ENABLED` or `CX_EDC_BFF_UPSTREAM_URL`. |
-| `401` from `/api/catena-x/edc/...` | In `jwt` mode, check that the selected infrastructure sends a valid bearer JWT and that its claims match `CX_EDC_BFF_AUTH_*`. |
+| `401` from `/api/catena-x/edc/...` | In `jwt` mode, check that the selected infrastructure sends a valid bearer JWT with `exp` and that its claims match `CX_EDC_BFF_AUTH_*`. For `JWT_ISSUER_MISMATCH` or `JWT_AUDIENCE_MISMATCH`, compare the values in the BFF log. |
 | `403 JWT_ROLE_MISSING` | Compare `CX_EDC_BFF_REQUIRED_ROLES` with the [roles in the token](#authentication). |
 | `403 EDC_PROXY_READ_ROLE_MISSING` | Check `catenaX.edc.proxyId` first. An unknown ID gives the same error. Then compare the proxy's `readRoles` with the token. |
 | `403 EDC_MANAGEMENT_WRITE_ROLE_MISSING` or `403 EDC_DATA_PUSH_ROLE_MISSING` | Check the proxy's `managementWriteRoles` or `dataPushRoles` respectively. The message identifies the setting without listing its roles. |

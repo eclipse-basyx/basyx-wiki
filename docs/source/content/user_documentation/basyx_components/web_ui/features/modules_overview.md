@@ -103,7 +103,7 @@ The following modules are currently available or included in selected BaSyx AAS 
 - Manages the assets, policies and contracts of a Tractus-X EDC in a Catena-X dataspace
 - Creates EDC assets directly from an AAS and its Submodels
 - Lets you browse partner catalogs, fetch data and send an AAS or Submodel to a partner
-- Runs on desktop with the `catena-x` template and the [Catena-X EDC BFF](catena_x_edc_bff.md)
+- Runs on desktop with the `catena-x` template, `edc` access and the [Catena-X EDC BFF](catena_x_edc_bff.md)
 
 **[PCF Process](modules/pcf_process.md)**
 

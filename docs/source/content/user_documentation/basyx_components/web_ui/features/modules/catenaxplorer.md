@@ -20,7 +20,7 @@ For **direct** access, configure the **Digital Twin Registry** endpoint. The bro
 For **edc** access, set `catenaX.accessMode: edc` and start the [Catena-X EDC BFF](../catena_x_edc_bff.md).
 
 - Add partner DSP endpoints to `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` and data plane addresses to `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES`.
-- Check that partners support DSP 2025-1 (Tractus-X EDC 0.11 or later).
+- Set `dspEndpoint` of the proxy, so the BFF picks a [DSP version](../catena_x_edc_bff.md#dataspace-protocol-versions) that your EDC and the partner both support.
 - If you use `CX_EDC_BFF_AUTH_MODE=jwt` and the proxy specifies `readRoles`, you need at least one of those roles.
 
 On a phone, switch between the **Browse** and **Details** tabs to see the list and the selected descriptor.
@@ -49,11 +49,17 @@ Open **Business partner** in the sidebar. Changing partners clears the previous 
 - **Recently used** lists up to eight partners per EDC proxy that you entered manually and loaded successfully in this browser.
 - Select **Use another partner…** to enter a **Counterparty ID** (the partner’s BPN) and **Counterparty DSP Address** (for example, `https://partner.example/api/v1/dsp`).
 
-When you select **Load all descriptors**, the BFF requests the partner’s catalog, negotiates access to the Digital Twin Registry asset (`cx-taxo:DigitalTwinRegistry`) and queries the registry through the partner’s data plane.
+When you select **Load all descriptors**, the BFF requests the partner’s catalog, negotiates access to the Digital Twin Registry asset (`cx-taxo:DigitalTwinRegistry`) and queries the registry through the partner’s data plane. If the partner offers several registries, the BFF uses the first one in the catalog, unless you [opened the partner from a link](#opening-a-partner-from-a-link).
 
 The status changes from **Not loaded** to **Loading** and then **Ready**. If loading fails, check the [troubleshooting table](#troubleshooting). Use **Reload all descriptors** to refresh the list.
 
 CatenaXplorer reuses the DTR transfer for further pages and searches. The first request for a different Submodel asset needs a separate negotiation. Later requests can reuse its transfer for the same proxy, partner, DSP endpoint and asset ID.
+
+### Opening a Partner from a Link
+
+In the [Eclipse Dataspace Connector catalog](eclipse_dataspace_connector.md#fetch-data), select **Open in CatenaXplorer** on a Digital Twin Registry dataset. CatenaXplorer opens with that partner and loads the descriptors of that registry.
+
+The link passes the partner in the query parameters `counterPartyId`, `counterPartyAddress` and `dtrAssetId`. CatenaXplorer removes them from the URL after reading them. The BFF only uses a `dtrAssetId` whose dataset has the type `cx-taxo:DigitalTwinRegistry`. If you select another partner or infrastructure, CatenaXplorer forgets the registry.
 
 ### Saving a Partner
 
@@ -145,7 +151,7 @@ CatenaXplorer uses the infrastructure’s authentication settings to call the DT
 
 | Message or problem | Solution |
 | --- | --- |
-| *The selected Catena-X infrastructure has no Digital Twin Registry URL.* | Add the Digital Twin Registry endpoint to the infrastructure, or use the `edc` access mode. |
+| *The selected infrastructure has no Digital Twin Registry URL.* | Add the Digital Twin Registry endpoint to the infrastructure, or use the `edc` access mode. Until then, **Create descriptor** and **Request as cURL** are hidden. If you switched to an infrastructure with another template, select a `catena-x` infrastructure. |
 | *Enter an EDC counterparty ID and DSP address.* | Select a partner or enter both values under **Use another partner…**. |
 | *Load descriptors for the selected business partner before searching.* | Select **Load all descriptors** first. |
 | `400 EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED` | Add the prefix of the partner's DSP address to `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` of the BFF. |

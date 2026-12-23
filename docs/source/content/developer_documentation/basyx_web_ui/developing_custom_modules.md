@@ -112,6 +112,7 @@ defineOptions({
   isOnlyVisibleWithSelectedNode: false,
   visibleOnRoutes: ['AASEditor', 'SMEditor'],
   supportedInfrastructureTemplates: ['full', 'mono-repo'],
+  supportedCatenaXAccessModes: [],
   needsInfrastructureEndpoints: ['AASRepo', 'SubmodelRepo'],
   needsEnvVariables: ['SINGLE_AAS_REDIRECT', 'SINGLE_SM_REDIRECT'],
   needsModules: ['CompanyLookup'],
@@ -132,6 +133,7 @@ defineOptions({
 | `isOnlyVisibleWithSelectedNode` | Only visible when a Submodel or SME is selected (default: `false`) |
 | `visibleOnRoutes` | Only visible when coming from specific  routes. This option is given as a string array and acts as a whitelist. `['AASEditor', 'SMEditor']` means that the module is visible only from the "AAS Editor" or "SM Editor" view. `[]` means that the module is visible from all routes. (default: `[]`) |
 | `supportedInfrastructureTemplates` | Only visible for a selected infrastructure whose template is included in this string array. Supported values are `full`, `identifiable`, `mono-repo`, `mono-all`, and `catena-x`. `[]` makes the module visible for all infrastructure templates. (default: `[]`) |
+| `supportedCatenaXAccessModes` | For a `catena-x` infrastructure, only visible if its access mode (`catenaX.accessMode`) is included in this string array. Supported values are `direct` and `edc`. It does not affect other infrastructure templates. `[]` makes the module visible for both access modes. (default: `[]`) |
 | `needsInfrastructureEndpoints` | Only visible if every specified endpoint is configured and active for the selected infrastructure. Supported values are `AASDiscovery`, `AASRegistry`, `SubmodelRegistry`, `AASRepo`, `SubmodelRepo`, `ConceptDescriptionRepo`, and `CompanyLookup`. `[]` makes the module visible regardless of which endpoints are configured. (default: `[]`) |
 | `needsEnvVariables` | Only visible if every specified, supported environment value is considered set. Use names without the `VITE_` prefix. String values must be non-empty and must not contain an unresolved placeholder; boolean flags count as set regardless of whether their value is `true` or `false`. Unknown names make the module invisible. `[]` makes the module visible regardless of environment values. (default: `[]`) |
 | `needsModules` | All listed module routes must exist. Use case-sensitive names such as `CompanyLookup`. The current visibility and availability of those routes do not affect this check. Defaults to `[]`. |
@@ -140,6 +142,8 @@ defineOptions({
 
 ```{note}
 If `isOnlyVisibleWithSelectedAas` or `isOnlyVisibleWithSelectedNode` is set, `preserveRouteQuery` is enabled automatically.
+
+Child routes inherit `supportedCatenaXAccessModes`. The router checks it only on navigation. A module that must close when the user switches to an infrastructure with another access mode watches the selected infrastructure itself, as the Eclipse Dataspace Connector module does.
 
 Child routes inherit `needsModules`. When a required module is missing, the dependent module disappears from the menu. Opening its URL or selecting it as the start page falls back to the AAS Viewer.
 
@@ -210,6 +214,7 @@ Modules are sorted alphabetically by name and their visibility depends on:
 * AAS / node selection (`isOnlyVisibleWithSelectedAas`, `isOnlyVisibleWithSelectedNode`)
 * active route (`visibleOnRoutes`)
 * selected infrastructure template (`supportedInfrastructureTemplates`)
+* access mode of a Catena-X infrastructure (`supportedCatenaXAccessModes`)
 * configured infrastructure endpoints (`needsInfrastructureEndpoints`)
 * configured ENV variables (`needsEnvVariables`)
 * existing modules it relies on (`needsModules`)
@@ -369,7 +374,28 @@ The ESLint rule `basyx/no-cross-module-imports` checks relative paths and `@/` a
 
 If a module requires another module, list it in `needsModules`. For example, `CompanyDescriptorViewer` requires `CompanyLookup` for its redirect. Removing `CompanyLookup` also hides the **Company Data** menu entry.
 
-For an optional link, use `getModuleRouteLocation` from `useModuleHandling()`. It returns `undefined` when the target is missing or unavailable in the current state. For a redirect that only requires the route to exist, check `router.hasRoute('CompanyLookup')` and navigate by route name.
+For an optional link, use `useModuleHandling()`. Pass the module's file or folder name, or `<ModuleName>__<ChildName>` for a [nested route](#nested-routes-via-route-manifest).
+
+| Function | Returns |
+| -------- | ------- |
+| `isModuleAvailable(moduleName)` | `true` if the module exists and meets all its requirements in the current state: device, infrastructure template, Catena-X access mode, selected AAS or node, environment variables, required modules, infrastructure endpoints, resource access and authentication. Hidden modules (`isVisibleModule: false`) and modules restricted by `visibleOnRoutes` count as available, because their route can be opened. |
+| `isModuleVisible(moduleName)` | `true` if the module is available and listed in the Modules menu on the current route |
+| `getModuleRouteLocation(moduleName)` | The route location for a link to the module, or `undefined` if the module is not available. For a module with `preserveRouteQuery`, it keeps the current URL query, as the Modules menu does. |
+
+Wrap the calls in `computed` to keep them up to date:
+
+```ts
+const { getModuleRouteLocation } = useModuleHandling();
+const catenaXplorerLink = computed(() => getModuleRouteLocation('CatenaXplorer'));
+```
+
+```html
+<v-btn v-if="catenaXplorerLink" :to="catenaXplorerLink">Open CatenaXplorer</v-btn>
+```
+
+The router does not enforce all requirements, so users may still reach a module that is not available by its URL. The **Module Check** module lists the availability and visibility of all `Test*` modules and their child routes.
+
+For a redirect that only requires the route to exist, check `router.hasRoute('CompanyLookup')` and navigate by route name.
 
 ## Testing Modules
 

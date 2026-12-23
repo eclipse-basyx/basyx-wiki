@@ -15,7 +15,7 @@ The module sends requests through the [Catena-X EDC BFF](../catena_x_edc_bff.md)
 
 ## Requirements
 
-The **Modules** menu shows the connector on desktop when the selected infrastructure uses the `catena-x` template. The menu does not check whether the [Catena-X EDC BFF](../catena_x_edc_bff.md) is reachable at `/api/catena-x/edc/` on the Web UI host.
+The **Modules** menu shows the connector on desktop when the selected infrastructure uses the `catena-x` template with `catenaX.accessMode: edc`. For an infrastructure with `direct` access, the menu hides the module and its URL opens the AAS Viewer. If you switch to such an infrastructure, or edit the selected one to `direct` access, the open module closes and the AAS Viewer opens. The menu does not check whether the [Catena-X EDC BFF](../catena_x_edc_bff.md) is reachable at `/api/catena-x/edc/` on the Web UI host.
 
 Set `catenaX.edc.proxyId` in the selected infrastructure. Even if you use the default proxy, specify `proxyId: default` to keep your configured partners in **Catalog**. The YAML parser drops the list if you omit this field. See [Infrastructure configuration](../catena_x_edc_bff.md#infrastructure-configuration).
 
@@ -29,14 +29,14 @@ With `CX_EDC_BFF_AUTH_MODE=jwt`, you also need a role for the requested write. I
 ```
 
 ```{note}
-Partner connectors must support Dataspace Protocol (DSP) `2025-1`. Tractus-X EDC supports it from version 0.11. You cannot connect to partners that only support DSP 0.8. See [Supported Tractus-X EDC versions](../catena_x_edc_bff.md#supported-tractus-x-edc-versions).
+The BFF picks the Dataspace Protocol (DSP) version that both your EDC and the partner’s connector support, DSP `2025-1` or `0.8`. See [Dataspace Protocol versions](../catena_x_edc_bff.md#dataspace-protocol-versions).
 ```
 
 ---
 
 ## Accessing the Module
 
-1. Select an infrastructure with the `catena-x` template.
+1. Select an infrastructure with the `catena-x` template and `edc` access.
 2. Open the **Modules** menu in the navigation bar.
 3. Select **Eclipse Dataspace Connector**.
 
@@ -69,12 +69,12 @@ Use **Filter by Asset Type** to narrow the list.
 | **All** | All assets |
 | **Digital Twin Registry** | Assets with the Catena-X type `cx-taxo:DigitalTwinRegistry` |
 | **Submodel Service** | Assets with the Catena-X type `cx-taxo:SubmodelBundle` |
-| **Push Asset** | Assets whose `@id`, `displayName` or `description` contains the word `push` |
-| **Digital Product Passport** | Assets whose `@id`, `displayName` or `description` contains `DPP` or `Digital Product Passport` |
-| **Asset Administration Shell** | `@id`, `displayName` or `description` contains `AAS` or `Asset Administration Shell`. The filter excludes matches classified as Submodels or services. |
+| **Push Asset** | Assets whose ID, `displayName` or `description` contains the word `push` |
+| **Digital Product Passport** | Assets whose ID, `displayName` or `description` contains `DPP` or `Digital Product Passport` |
+| **Asset Administration Shell** | ID, `displayName` or `description` contains `AAS` or `Asset Administration Shell`. The filter excludes matches classified as Submodels or services. |
 | **Submodel** | Assets typed as `cx-taxo:Submodel` or matching `Submodel` or the whole word `SM` in the same fields. The filter excludes services. |
 
-The EDC evaluates the Digital Twin Registry and Submodel Service filters. The browser applies the remaining filters page by page. Text matches ignore case. An AAS asset labelled only `Motor` with no `AAS` or `Asset Administration Shell` in its ID, display name or description will not match the AAS filter.
+The ID is `@id`, or `id` if a compacted catalog omits `@id`. The EDC evaluates the Digital Twin Registry and Submodel Service filters. The browser applies the remaining filters page by page. Text matches ignore case. An AAS asset labelled only `Motor` with no `AAS` or `Asset Administration Shell` in its ID, display name or description will not match the AAS filter.
 
 For browser filters, the module requests up to 10 pages of 500 entries at a time. After three consecutive batches without a match (up to 15,000 entries), it pauses and offers **Load more**. This limits how much of a partner’s catalog is queried automatically.
 
@@ -83,7 +83,7 @@ For browser filters, the module requests up to 10 pages of 500 entries at a time
 Open the create menu and choose how to define the asset.
 
 - Select **Create Asset** to start with the default template. Enter at least the **Asset ID** and **Asset Endpoint** (the `baseUrl` of the data address).
-- Select **Create Asset from Template** to choose **Default Asset**, **Digital Twin Registry**, **Submodel Service** or **Push Asset**. The registry and service templates set the corresponding Catena-X asset type.
+- Select **Create Asset from Template** to choose **Default Asset**, **Digital Twin Registry**, **Submodel Service** or **Push Asset**. The registry and service templates set the corresponding Catena-X asset type. To take their **Endpoint** from an infrastructure, use the button next to the field. The dialog lists the Catena-X infrastructures with `direct` access and fills in their Digital Twin Registry or Submodel Service URL. It removes a trailing `/shell-descriptors` or `/submodels`, because consumers of the asset append that path themselves. Infrastructures without that URL are listed but disabled. Enter OAuth2 settings separately, see below.
 - Select **Create Asset from AAS Infrastructure** to register an AAS and its Submodels in one step.
 
 Use **Push Asset** to receive data from partners through [Send Data](#send-data). The endpoint receives a `POST` with the partner’s request body (`method` is `POST` and `proxyBody` is `true`). The template sets `proxyMethod`, `proxyPath` and `proxyQueryParams` to `false` so partners cannot override the method, path or query parameters.
@@ -197,13 +197,13 @@ The BFF tries to reuse an Endpoint Data Reference (EDR) for that asset and partn
 
 To save a fetched Submodel, select **Import Submodel**. Choose an infrastructure with a Submodel Repository (`full`) or AAS Environment (`mono-repo` or `mono-all`). The dialog only lists infrastructures with the required endpoint. If the import fails, for example because the Submodel already exists, the dialog explains why.
 
-Digital Twin Registries and Submodel Services have their own APIs, so **Fetch Data** is unavailable for these assets. Use [CatenaXplorer](catenaxplorer.md) to browse a partner’s Digital Twin Registry.
+Digital Twin Registries and Submodel Services have their own APIs, so **Fetch Data** is unavailable for these assets. For a dataset of type `cx-taxo:DigitalTwinRegistry`, select **Open in CatenaXplorer** to browse that registry of the partner in [CatenaXplorer](catenaxplorer.md#opening-a-partner-from-a-link). The button appears only if CatenaXplorer is installed and available for the selected infrastructure.
 
 ### Send Data
 
 ![Eclipse Dataspace Connector - Send Data](../images/modules/edc/edc_catalog_send_data.png)
 
-**Send Data** appears for a push asset when `@id`, `displayName` or `description` contains the word `push`. A match in `name` alone does not count. The button opens a dialog for sending an AAS or Submodel to the partner. If you lack data push permission, the button is disabled and the tooltip explains why.
+**Send Data** appears for a push asset when its ID (`@id`, or `id` in a compacted catalog), `displayName` or `description` contains the word `push`. A match in `name` alone does not count. The button opens a dialog for sending an AAS or Submodel to the partner. If you lack data push permission, the button is disabled and the tooltip explains why.
 
 1. Select a [source infrastructure](#create-asset-from-aas-infrastructure) and an **AAS**. The dialog preselects all loaded Submodels. Keep at least one selected for **Send AAS**, or exactly one for **Send Submodel**.
 2. Review the **AAS Environment** preview. If you select one Submodel, you can also preview it separately. A warning lists the first metamodel violations, such as an invalid `idShort`. You can still send the data, but the partner may reject it.
