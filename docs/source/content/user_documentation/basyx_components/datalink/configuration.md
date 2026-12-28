@@ -82,7 +82,7 @@ The second queue shares 128 slots across the selected mapping. When full, it dro
 
 ## Freshness and quality
 
-From 0.5.0, a mapping can detect that one publisher stopped while the broker stayed connected. Suppose the first mapping in `urn:example:aimc` reads a temperature every second. The second calculates power from two OPC UA inputs.
+From 0.5.0, a mapping can detect that one publisher stopped while the broker stayed connected. Suppose the first mapping in `urn:example:aimc` reads a temperature every second. The second calculates power from two OPC UA inputs. Both nodes report periodically with a new measurement timestamp, even when the value stays the same.
 
 ```yaml
 freshness:
@@ -98,9 +98,11 @@ outputPolicy:
 
 Use the mapping ID from [mapping status](./observability.md#mapping-status), the exact SourceId under `freshness` and the SinkId under `outputPolicy`. Recheck the zero-based indices when reordering mappings. Unmatched entries have no effect. Set these maps in YAML and restart DataLink.
 
-* `maxSilence` starts when the mapping starts. Each successful observation of Temperature resets the timer, even if the value repeats. Leave this off for signals that report only changes. A healthy signal can stay quiet.
+* `maxSilence` starts when the mapping starts. Each successful observation of Temperature resets the timer, even if the value repeats.
 * `maxSourceAge` uses the device timestamp. Missing or future timestamps block the input. Synchronize the clocks. For periodic plain MQTT messages use `maxSilence` alone.
 * `requireGood` blocks unknown quality. Only OPC UA supplies native quality. Bad or Uncertain inputs already block dependent outputs. `maxInputSkew` requires all source timestamps. Here they must be at most 500 ms apart.
+
+For signals that report only changes, leave both `maxSilence` and `maxSourceAge` off. A healthy OPC UA node can stay quiet and keep the timestamp of its last change. If Current updates a second after Voltage, the 500 ms skew limit alone blocks Power. Use `maxInputSkew` only if you expect the measurement times to stay within that limit.
 
 An expired input blocks dependent outputs until a usable observation arrives. The last stored Property can remain unchanged. To let AAS readers check expiry themselves, provision a separate submodel in a fixed repository using the [provisional BaSyx DataQuality template](https://github.com/eclipse-basyx/basyx-datalink/blob/v0.5.0/docs/data-quality.md#datalink-deployment). Bind each `dataQuality.entries` record to a mapping, sink and target Property. Protect the copy as tightly as the original before setting `dataQuality.allowValueCopy` to `true`. Read the value and its evidence from the same snapshot. A separate Property read can belong to another update.
 
