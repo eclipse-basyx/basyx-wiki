@@ -10,6 +10,13 @@ DataLink is written in Go and succeeds the archived [BaSyx DataBridge](../databr
 DataLink is at version 0.x. Expect breaking changes between releases, and test it carefully before you rely on it in production.
 ```
 
+## Upgrading from 0.4.1
+
+DataLink 0.5.0 can [detect a silent publisher and check measurement quality](./configuration.md#freshness-and-quality). The checks are optional. Keep your AID and AIMC. Test these cases even if you keep the defaults.
+
+* A failed device read blocks outputs that depend on that input, even if Lua returns a default. This also applies to a dry run. If DataLink cannot determine which inputs an output uses, it assumes all of them.
+* A changed input can cancel a waiting unordered device command that used it, even if Lua returns no replacement. An ordered device sequence without Lua needs all its inputs. A failure can stop later steps, including a reset. A send already in flight can finish.
+
 ## Upgrading from 0.4.0
 
 DataLink 0.4.1 needs no changes to your configuration. It fixes two problems:
