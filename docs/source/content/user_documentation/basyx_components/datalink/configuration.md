@@ -28,6 +28,9 @@ The [security](./security.md) page describes when secrets are read again.
 | `aas.auth.oidc` | | OIDC client credentials toward the AAS servers, see [security](./security.md). |
 | `aas.writes.maxPerSecond` | `50` | Writes per second of this replica, to all AAS servers together. At most 10000. |
 | `aas.writes.queues` | none | Mappings that write every value in the order of arrival instead of only the latest, each with the size of its queue, such as `"urn:example:aimc#0": 1024`. The key is the AIMC ID and the position of the mapping. A full queue drops incoming values. See [ordered delivery](https://github.com/eclipse-basyx/basyx-datalink/blob/main/docs/design.md#ordered-delivery-to-aas-properties). Needs DataLink 0.4.0 or later. |
+| `freshness` | off | [Limit silence or measurement age](#freshness-and-quality) per source from 0.5.0. |
+| `outputPolicy` | off | [Require Good quality or limit timestamp skew](#freshness-and-quality) per sink from 0.5.0. |
+| `dataQuality` | off | [Publish a copy with quality and expiry information](#freshness-and-quality) in a separate submodel from 0.5.0. |
 | `polling.default` | `10s` | The polling interval when neither the source nor the mapping sets one. |
 | `polling.minimum` | `100ms` | Lower intervals from AIMC content are raised to this. |
 | `allowlist` | empty | The networks and hosts DataLink may connect to for assets. Empty denies all. |
@@ -37,6 +40,7 @@ The [security](./security.md) page describes when secrets are read again.
 | `devices.mqtt.certificates` | empty | Client certificates for such brokers, each with `origin`, `certificate` and `key`. |
 | `credentials` | | Device credentials, bound to an AID interface, a security scheme and an origin. A binding has a `username` and a `password`, or a `key` for a `psk` scheme, such as SNMP's community string, not both. |
 | `vault` | | The Vault or OpenBao server for secrets with `vault`. |
+| `opcua.queueSize` | `1` | Changes requested per monitored item on the server from 0.5.0. See [OPC UA queues](#opc-ua-queues). |
 | `opcua.certificate`, `opcua.key`, `opcua.trust` | | DataLink's OPC UA application certificate, its RSA key and the server certificates and CAs to trust. |
 | `devices.writes.maxPerSecond` | `10` | Writes per second to each device endpoint, per replica, at most 10000, see [writing to assets](./writing.md). |
 | `devices.writes.allow` | empty | The AID interfaces DataLink may write to, with the device's origin, the properties and the source submodels. Empty turns writes off. |
@@ -58,6 +62,47 @@ The [security](./security.md) page describes when secrets are read again.
 | `traces.endpoint` | `""` (off) | The OTLP/HTTP URL of the trace collector. |
 
 Set either the registries or `aas.submodelRepository`, not both.
+
+## OPC UA queues
+
+With DataLink 0.5.0 or later, set the number of sampled changes the server should keep between publishes. This example also queues updates in DataLink for a mapping that writes to AAS Properties. Merge these keys into your existing configuration.
+
+```yaml
+opcua:
+  queueSize: 4
+aas:
+  writes:
+    queues:
+      "urn:example:aimc#0": 128
+```
+
+The request applies to every monitored item. The server can revise the size and the sampling interval. DataLink asks it to discard the oldest change when full. Polled reads ignore this setting. The environment variable is `DATALINK_OPCUA_QUEUESIZE`.
+
+The second queue shares 128 slots across the selected mapping. When full, it drops incoming updates. Without it DataLink can replace pending updates. Neither queue recovers a change between server samples. A reader can also miss a successful write between polls, as in the [234 V example](https://github.com/eclipse-basyx/basyx-datalink/blob/v0.5.0/docs/wago-pfc200.md#how-234-v-fell-between-reads).
+
+## Freshness and quality
+
+From 0.5.0, a mapping can detect that one publisher stopped while the broker stayed connected. Suppose the first mapping in `urn:example:aimc` reads a temperature every second. The second calculates power from two OPC UA inputs.
+
+```yaml
+freshness:
+  "urn:example:aimc#0":
+    Temperature: {maxSilence: 5s}
+  "urn:example:aimc#1":
+    Voltage: {maxSourceAge: 10s}
+    Current: {maxSourceAge: 10s}
+outputPolicy:
+  "urn:example:aimc#1":
+    Power: {requireGood: true, maxInputSkew: 500ms}
+```
+
+Use the mapping ID from [mapping status](./observability.md#mapping-status), the exact SourceId under `freshness` and the SinkId under `outputPolicy`. Recheck the zero-based indices when reordering mappings. Unmatched entries have no effect. Set these maps in YAML and restart DataLink.
+
+* `maxSilence` starts when the mapping starts. Each successful observation of Temperature resets the timer, even if the value repeats. Leave this off for signals that report only changes. A healthy signal can stay quiet.
+* `maxSourceAge` uses the device timestamp. Missing or future timestamps block the input. Synchronize the clocks. For periodic plain MQTT messages use `maxSilence` alone.
+* `requireGood` blocks unknown quality. Only OPC UA supplies native quality. Bad or Uncertain inputs already block dependent outputs. `maxInputSkew` requires all source timestamps. Here they must be at most 500 ms apart.
+
+An expired input blocks dependent outputs until a usable observation arrives. The last stored Property can remain unchanged. To let AAS readers check expiry themselves, provision a separate submodel in a fixed repository using the [provisional BaSyx DataQuality template](https://github.com/eclipse-basyx/basyx-datalink/blob/v0.5.0/docs/data-quality.md#datalink-deployment). Bind each `dataQuality.entries` record to a mapping, sink and target Property. Protect the copy as tightly as the original before setting `dataQuality.allowValueCopy` to `true`. Read the value and its evidence from the same snapshot. A separate Property read can belong to another update.
 
 ## Example
 

@@ -139,9 +139,11 @@ Keep setpoints in a submodel of their own, apart from the values DataLink writes
 
 ## Delivery and Retries
 
+From DataLink 0.5.0, a changed input can cancel a waiting unordered command even if Lua returns no replacement. DataLink checks [freshness](./configuration.md#freshness-and-quality) before each send and retry. A failed or expired input can stop the remaining steps of an ordered sequence, including a reset. Allow time for the whole sequence and any rate limits. A command already in flight can finish.
+
 * Each sink is written on its own, one write at a time. A newer value replaces one that waits.
 * `devices.writes.maxPerSecond` limits each device endpoint on each replica: an HTTP origin or IO-Link master, an MQTT broker, a Modbus host, port and unit, an OPC UA endpoint, a CAN bus or gateway and bus, an EtherNet/IP or S7 host and port, a BACnet peer or an SNMP agent.
-* A write that did not reach the device, such as a refused connection or HTTP 408 or 429, is retried with a backoff from 1 s to 30 s until it is written or a newer value comes.
+* A write that did not reach the device, such as a refused connection or HTTP 408 or 429, is retried with a backoff from 1 s to 30 s while the command remains valid and no newer value replaces it.
 * A write that may have reached the device without a clear answer, such as a timeout, HTTP 5xx, a Modbus exception other than 01 to 03, such as 04 or 06, or an SNMP `genErr`, `resourceUnavailable`, `commitFailed` or `undoFailed`, is retried only if repeating it does no harm: HTTP `PUT`, Modbus, OPC UA, MQTT, SNMP and IO-Link. An SNMP agent that does not answer within 5 s counts as such a write. CAN, EtherNet/IP, S7 and BACnet writes and HTTP `POST` and `PATCH` end with the result `unknown`. So does an IO-Link write to a parameter with `iolv_accessRights` `W` or `WO`: DataLink takes it as a command, such as SystemCommand for a teach-in or a reset, which would run again if sent again.
 * A write that the device refused, such as with another HTTP 4xx or a redirect, Modbus exception 01 to 03, an OPC UA `BadUserAccessDenied`, an SNMP `notWritable`, `noAccess`, `wrongType`, `wrongValue` or `tooBig`, or another 4xx of an IO-Link master, such as 400 with the API's code 206 for a value of the wrong length, is not retried, and the same value is not sent again unless the mapping writes in order. The mapping stays `failing` until a write to that sink goes through.
 
